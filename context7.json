@@ -3,7 +3,7 @@
   "url": "https://context7.com/driftwork-llc/sandboxapis-mcp",
   "public_key": "pk_OFKpIhydm48mN8IQA27i7",
   "projectTitle": "SandboxAPIs MCP server",
-  "description": "The SandboxAPIs MCP server: read-only, API-compatible replicas of 21 developer APIs, preloaded with one simulated company, for testing agents without a test account.",
+  "description": "The SandboxAPIs MCP server: read-only, API-compatible replicas of 25 developer APIs, preloaded with one simulated company, for testing agents without a test account.",
   "excludeFolders": [
     "src"
   ],

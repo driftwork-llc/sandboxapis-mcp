@@ -177,10 +177,10 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
     "orient",
     {
       ...toolMeta,
-      title: "Orient in the SandboxAPIs universe",
-      annotations: readOnlyAnnotations("Orient in the SandboxAPIs universe", true),
+      title: "Get started: base URLs, org map and budget (call first)",
+      annotations: readOnlyAnnotations("Get started: base URLs, org map and budget (call first)", true),
       description:
-        "START HERE. Returns everything needed to use SandboxAPIs with no docs: the universe/theme, every API surface and its base URL (git hosts and issue trackers), live-vs-snapshot modes and how to pin, the org and its teams/repos, notable entry points (each with a ready-to-run REST path), where the coverage manifest lives, and this server's access block: whether a key is set and how many requests are left this hour. " +
+        "START HERE: call this once, before any other tool, to get the orientation for this server in one read-only call with no arguments. Returns everything needed to use SandboxAPIs with no docs: the universe/theme, every API surface and its base URL (git hosts and issue trackers), live-vs-snapshot modes and how to pin, the org and its teams/repos, notable entry points (each with a ready-to-run REST path), where the coverage manifest lives, and this server's access block: whether a key is set and how many requests are left this hour. " +
         // SCRATCH WRITES, phase 1: the REST surface accepts them and THIS SERVER
         // DOES NOT. Said here, in the one description every agent reads first,
         // because an agent that discovers the capability from the docs and then
@@ -275,9 +275,10 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
     "get_repository",
     {
       ...toolMeta,
-      title: "Get a repository",
-      annotations: readOnlyAnnotations("Get a repository", true),
-      description: "Fetch one repository by name (default: the flagship repo). Provider-shaped, with provider-form ids.",
+      title: "Get one repository from a git host",
+      annotations: readOnlyAnnotations("Get one repository from a git host", true),
+      description:
+        "Fetch one repository of the simulated org from a git host (GitHub, GitLab, Bitbucket or Azure DevOps), exactly as that host's REST API returns it: name, default branch, timestamps and the host's own ids (node_id and numeric id on GitHub, project id on GitLab, uuid on Bitbucket). Use it when you know the repository name; call list_repositories first to discover names. When repo is omitted the org's flagship repository is read. Read-only, no side effects. Returns {provider, path, status, body}: body is the host's own JSON, path is the REST path to call yourself at the base URL orient lists. An unknown repository returns the host's own 404 body; a provider id that is not a git host returns an error naming the git hosts; an exhausted hourly budget adds upgrade {tier, url, retryAfterSeconds}.",
       inputSchema: {
         provider: providerArg.describe(`The git host to read the repository from, one of the ids orient lists: ${GIT_HOSTS}, e.g. 'github'.`),
         repo: z.string().optional().describe("The repository name without the organisation, e.g. 'parthenon', the flagship repo, which is used when omitted."),
@@ -291,9 +292,10 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
     "list_pull_requests",
     {
       ...toolMeta,
-      title: "List pull requests / merge requests",
-      annotations: readOnlyAnnotations("List pull requests / merge requests", true),
-      description: "List a repo's pull requests (GitHub) or merge requests (GitLab). Optional state filter.",
+      title: "List a repository's pull requests or merge requests",
+      annotations: readOnlyAnnotations("List a repository's pull requests or merge requests", true),
+      description:
+        "List the pull requests of one repository on GitHub, Bitbucket or Azure DevOps, or its merge requests on GitLab, exactly as that host's REST API returns them: the first page at the host's default page size (30 on GitHub), each entry in the host's own shape with its number (pullRequestId on Azure DevOps), title, state and author. Use it to find a request number, then call get_pull_request for one request with its reviews or approvals. state takes 'open', 'closed', 'merged' or 'all' and is translated into each host's own vocabulary; GitHub has no merged state, so 'merged' reads its closed requests and merged_at tells them apart. When repo is omitted the org's flagship repository is read. Read-only, no side effects. Returns {provider, path, status, body}; a provider id that is not a git host returns an error naming the git hosts.",
       inputSchema: {
         provider: providerArg.describe(`The git host to read from, one of the ids orient lists: ${GIT_HOSTS}, e.g. 'gitlab' for merge requests.`),
         repo: z.string().optional().describe("The repository name without the organisation, e.g. 'parthenon', the flagship repo, which is used when omitted."),
@@ -343,9 +345,10 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
     "list_issues",
     {
       ...toolMeta,
-      title: "List issues",
-      annotations: readOnlyAnnotations("List issues", true),
-      description: "List a repo's issues. Optional state filter (open/closed/all).",
+      title: "List issues from a repository or an issue tracker",
+      annotations: readOnlyAnnotations("List issues from a repository or an issue tracker", true),
+      description:
+        "List issues of the simulated org: one repository's issues on GitHub or GitLab, or the whole tracker on Jira (its JQL search endpoint) or Linear (one GraphQL query for the first 50 issues), where repo is ignored. GitHub and GitLab return the first page at their default page size, and GitHub's list includes pull requests, as the real API does (those entries carry a pull_request field). state takes 'open', 'closed' or 'all'; when omitted GitHub and GitLab apply their own default, and Jira and Linear return the issues that are not done. Use it to find issue numbers or keys. There is no single-issue tool: fetch one issue from the provider's REST API at the base URL orient lists, e.g. /repos/olympus-labs/parthenon/issues/{number} on GitHub. Read-only, no side effects. Returns {provider, path or transport, status, body} with the provider's own body. Bitbucket, Azure DevOps and the providers that are not issue trackers return an error saying where the same issues are served.",
       inputSchema: {
         provider: providerArg.describe(
           "The provider to read issues from, one of the ids orient lists: 'github' or 'gitlab' (per repository), or 'jira' or 'linear' (across the whole tracker), e.g. 'jira'.",
@@ -378,12 +381,13 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
     "get_user",
     {
       ...toolMeta,
-      title: "Get a user",
-      annotations: readOnlyAnnotations("Get a user", true),
-      description: "Fetch a user by login/username. Provider-shaped, with provider-form ids.",
+      title: "Get a user's profile from a git host",
+      annotations: readOnlyAnnotations("Get a user's profile from a git host", true),
+      description:
+        "Look up one member of the simulated org on a git host and return the profile exactly as that host's REST API does. Use it to resolve an author, reviewer or assignee seen in another result. GitHub reads /users/{login} and GitLab reads /api/v4/users?username={login}, which answers a one-element array; a login is the same person on both, e.g. 'athena'. Bitbucket addresses users by {uuid} or account_id rather than a login, so pass one of those from a Bitbucket result. Azure DevOps identity search is outside the replica's coverage today and returns a 404 naming the coverage manifest. Read-only, no side effects. Returns {provider, path, status, body}; an unknown user returns the host's own not-found answer (an empty array on GitLab), and a provider id that is not a git host returns an error naming the git hosts.",
       inputSchema: {
         provider: providerArg.describe(`The git host to read the user from, one of the ids orient lists: ${GIT_HOSTS}, e.g. 'github'.`),
-        login: z.string().describe("The user's login (GitHub) or username (GitLab), e.g. 'athena'."),
+        login: z.string().describe("The user's login (GitHub) or username (GitLab), e.g. 'athena'; on Bitbucket, the user's {uuid} or account_id."),
       },
     },
     async ({ provider, login }) => requireGit(provider) ?? passthrough(u, provider, mcpProviderById[provider].userPath!(login)),

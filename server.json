@@ -3,17 +3,39 @@
   "name": "dev.sandboxapis/mcp",
   "title": "SandboxAPIs",
   "description": "Drop-in read-only replicas of GitHub, Jira, Slack and 22 more, preloaded with one fake company.",
-  "version": "0.3.21",
+  "version": "0.3.22",
   "websiteUrl": "https://sandboxapis.dev/docs/mcp",
+  "repository": {
+    "url": "https://github.com/driftwork-llc/sandboxapis-mcp",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://sandboxapis.dev/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    },
+    {
+      "src": "https://sandboxapis.dev/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@sandboxapis/mcp",
-      "version": "0.3.21",
+      "version": "0.3.22",
       "transport": {
         "type": "stdio"
       }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.sandboxapis.dev/mcp"
     }
   ]
 }
