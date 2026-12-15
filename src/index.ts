@@ -18,7 +18,7 @@ export {
 } from "./server.js";
 export { McpUniverse, type McpUniverseDeps, type Provider } from "./universe.js";
 export { registerTools } from "./tools.js";
-export { buildOrientation, type Orientation } from "./discovery.js";
+export { buildOrientation, buildOrientResult, toOrientResult, ORIENT_RESULT_MAX_CHARS, type Orientation, type OrientResult } from "./discovery.js";
 export { computeEntryPoints, type EntryPoint, type EntryPointContext } from "./entrypoints.js";
 export { httpTransport, readHints, authHeaders, type McpTransport, type RestResult, type ResponseHints, type HttpTransportOptions } from "./transport.js";
 // The upsell path an agent can act on: `upgrade` on a refused tool result, the

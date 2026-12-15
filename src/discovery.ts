@@ -1,15 +1,27 @@
-// The discovery payload (SPEC "MCP discovery"): everything an agent needs to
-// orient itself completely — universe/theme, providers + base URLs,
-// live-vs-snapshot modes + how to pin, the org and its teams, notable entry
-// points, and where the coverage manifest lives — so its NEXT action can be a
-// correct API call with no docs reading.
+// The discovery payload (SPEC "MCP discovery"), in two sizes.
+//
+// `buildOrientation` is the FULL catalog: every provider's whole `howTo`,
+// every registered snapshot pin, and every provider's example requests. It is
+// what apps/web/scripts/gen-content.ts renders (universe.json, the provider
+// pages, the docs pin tables), and it is no longer what the `orient` tool
+// returns: serialized, it was about 74,000 characters, and the Claude
+// connectors directory asks for reasonably sized tool results.
+//
+// `buildOrientResult` is what `orient` returns: the same provider ids, base
+// URLs, org map, entry points, access block and coverage pointer, with the
+// per-provider detail replaced by one shared sentence plus a short note where
+// a provider differs, and the pin list replaced by the pinning rule. The
+// detail it leaves out is one `get_snapshot` call away, per provider, and the
+// result's `detail` field says so. `orient-size.test.ts` holds the serialized
+// result to `ORIENT_RESULT_MAX_CHARS`.
+// decisions/2026-12-15-1230-orient-result-size.md.
 //
 // Composed entirely from the PUBLIC API, exactly as an agent would compose it.
 
-import { snapshotBaseUrl, type SnapshotPin } from "./config.js";
+import { snapshotBaseUrl, type McpConfig, type SnapshotPin } from "./config.js";
 import { readBudget, toAccess, type Access } from "./budget.js";
 import { computeEntryPoints, type EntryPoint, type RepoLite, type TeamLite } from "./entrypoints.js";
-import { MCP_PROVIDERS } from "./providers.js";
+import { MCP_PROVIDERS, mcpProviderById } from "./providers.js";
 import type { Provider } from "./provider-ids.js";
 import type { McpUniverse } from "./universe.js";
 
@@ -138,4 +150,90 @@ export async function buildOrientation(u: McpUniverse): Promise<Orientation> {
       "Before any loop of more than a handful of requests, call check_budget. It is free (the budget endpoint is exempt from the budget it reports) and says how many requests are left in this hour.",
     ],
   };
+}
+
+/**
+ * The upper bound on the serialized `orient` tool result, in characters of the
+ * text the tool returns (JSON without indentation, as `compactJson()` in
+ * tools.ts writes it), with all 25 providers. One named number so the test and
+ * the decision file cite the same figure. The result measured 8,722 against
+ * the default data set when this was set; the headroom is for a provider or an
+ * entry point added later. A change that needs more than this is a change to
+ * the result, not to this number.
+ */
+export const ORIENT_RESULT_MAX_CHARS = 10_000;
+
+/** The `orient` tool result. See the file header for what moved out of it. */
+export interface OrientResult {
+  service: string;
+  readOnly: string;
+  /** Unchanged from `Orientation.access`. */
+  access: Access;
+  universe: Orientation["universe"];
+  /** One sentence that holds for every provider below; `note` adds what differs. */
+  clients: string;
+  providers: Array<{ id: Provider; baseUrl: string; note?: string }>;
+  modes: {
+    live: { description: string };
+    snapshots: {
+      description: string;
+      howToPin: string;
+      /** How many pins are registered, across every provider. */
+      pinCount: number;
+      /** The providers with no registered pin: their live host is the one host. */
+      providersWithoutPins: Provider[];
+    };
+  };
+  org: Orientation["org"];
+  entryPoints: EntryPoint[];
+  coverage: Orientation["coverage"];
+  /** Where the per-provider detail this result leaves out is served. */
+  detail: string;
+  nextSteps: string[];
+}
+
+/** The first `nextSteps` lines `orient` keeps from these providers' defs. */
+const ORIENT_EXAMPLE_PROVIDERS: readonly Provider[] = ["github", "jira", "slack"];
+
+/** Narrow the full orientation to the `orient` tool result. Pure: no requests. */
+export function toOrientResult(o: Orientation, cfg: McpConfig): OrientResult {
+  const pinned = new Set(cfg.snapshotPins.map((p) => p.provider));
+  const flagship = o.org.repos[0]?.name ?? cfg.flagshipRepo;
+  return {
+    service: o.service,
+    readOnly: o.readOnly,
+    access: o.access,
+    universe: o.universe,
+    clients:
+      "Each provider's baseUrl replaces the vendor's API host in the vendor's own client or in curl: paths, JSON bodies, headers, status codes and error bodies follow the vendor's API. Any credential value is accepted, in Authorization: Bearer unless the provider's note names another header.",
+    providers: o.providers.map(({ id, baseUrl }) => {
+      const note = mcpProviderById[id].orientNote;
+      return note === undefined ? { id, baseUrl } : { id, baseUrl, note };
+    }),
+    modes: {
+      live: o.modes.live,
+      snapshots: {
+        description: o.modes.snapshots.description,
+        howToPin:
+          "A snapshot host, https://<pin>.snap.sandboxapis.dev, replaces a provider's baseUrl and serves one frozen generation of the data set. get_snapshot with a provider id returns its newest pin and lists the older ones; generations are different data sets, not the same data with more endpoints.",
+        pinCount: o.modes.snapshots.available.length,
+        providersWithoutPins: o.providers.map((p) => p.id).filter((id) => !pinned.has(id)),
+      },
+    },
+    org: o.org,
+    entryPoints: o.entryPoints,
+    coverage: o.coverage,
+    detail:
+      "get_snapshot with a provider id returns that provider's full client setup (client options, auth, what is served, generation notes), its example requests and its snapshot hosts.",
+    nextSteps: [
+      ...ORIENT_EXAMPLE_PROVIDERS.map((id) => mcpProviderById[id].nextSteps(cfg.providers[id].baseUrl, o.org.login, flagship)[0]!),
+      "The query tools (list_repositories, get_pull_request, search_commits_by_author and the rest) return what the REST APIs return, with provider-form ids.",
+      "check_budget costs nothing against the budget and returns the requests left this hour.",
+    ],
+  };
+}
+
+/** The `orient` tool result: `buildOrientation` narrowed by `toOrientResult`. */
+export async function buildOrientResult(u: McpUniverse): Promise<OrientResult> {
+  return toOrientResult(await buildOrientation(u), u.config);
 }

@@ -293,13 +293,15 @@ describe("B — orient states the budget up front", () => {
 });
 
 describe("C — check_budget", () => {
-  it("is registered, takes no required argument, and says in its first sentence that it is free", async () => {
+  it("is registered, takes no required argument, and states in its first sentence that it is free", async () => {
     const client = await connect(stubTransport({}));
     const { tools } = await client.listTools();
     const tool = tools.find((t) => t.name === "check_budget");
     expect(tool, "check_budget must appear in tools/list").toBeDefined();
     expect(tool!.description!.split(".")[0]!.toLowerCase()).toContain("costs nothing");
-    expect(tool!.description!.toLowerCase()).toContain("before any loop");
+    // A fact about the call, never an instruction about when to make it
+    // (decisions/2026-12-14-2125-mcp-tool-descriptions-declarative.md).
+    expect(tool!.description!.toLowerCase()).not.toContain("call it");
     // `provider` is optional: an agent must be able to call this with `{}`.
     expect(tool!.inputSchema.required ?? []).toEqual([]);
   });

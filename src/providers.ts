@@ -17,9 +17,19 @@ export interface RestFetch {
 
 export interface McpProviderDef {
   id: Provider;
-  /** Orientation copy: how to point a client at this provider's base URL. */
+  /** The full client-setup copy for this provider's base URL: client options,
+   *  auth, what is served, generation notes. `get_snapshot` returns it as
+   *  `live.howTo`, and apps/web prints it on /providers/<id>. The `orient`
+   *  result carries `orientNote` in its place. */
   howTo(baseUrl: string): string;
-  /** Ready-to-run curl lines for orientation nextSteps. */
+  /** The one line `orient` prints beside this provider's base URL: only what
+   *  differs from the shared `orient.clients` sentence (path prefix, an auth
+   *  header other than `Authorization: Bearer`, GraphQL). Absent when nothing
+   *  differs. Kept to one short sentence: `orient-size.test.ts` holds the
+   *  serialized `orient` result to `ORIENT_RESULT_MAX_CHARS`. */
+  orientNote?: string;
+  /** Ready-to-run curl lines: `get_snapshot` returns them as `live.examples`,
+   *  and apps/web parses its try-it console examples from them. */
   nextSteps(baseUrl: string, org: string, flagshipRepo: string): string[];
   /** GraphQL-only trackers (Linear) list issues with a query, not a path.
    *  When present, list_issues POSTs this instead of GETting `issuesPath`. */
@@ -67,6 +77,7 @@ const github: McpProviderDef = {
 
 const gitlab: McpProviderDef = {
   id: "gitlab",
+  orientNote: "Paths under /api/v4.",
   howTo: (baseUrl) => `Point your GitLab client (e.g. python-gitlab) at ${baseUrl}. Paths mirror gitlab.com/api/v4.`,
   nextSteps: (baseUrl, org, flagship) => [`GitLab: curl ${baseUrl}/api/v4/projects/${org}%2F${flagship}`],
   projectPath: (org, repo) => `/api/v4/projects/${encodeURIComponent(`${org}/${repo}`)}`,
@@ -92,6 +103,7 @@ const gitlab: McpProviderDef = {
 
 const bitbucket: McpProviderDef = {
   id: "bitbucket",
+  orientNote: "Paths under /2.0.",
   howTo: (baseUrl) =>
     `Point your Bitbucket client (e.g. the 'bitbucket' npm package) baseUrl at ${baseUrl}. Paths mirror api.bitbucket.org/2.0.`,
   nextSteps: (baseUrl, org, flagship) => [`Bitbucket: curl ${baseUrl}/2.0/repositories/${org}/${flagship}`],
@@ -121,6 +133,7 @@ const bitbucket: McpProviderDef = {
 
 const ado: McpProviderDef = {
   id: "ado",
+  orientNote: "The organization URL is the base URL plus /olympus-labs; requests take api-version=7.1.",
   howTo: (baseUrl) =>
     `Point azure-devops-node-api at ${baseUrl}/olympus-labs (the serverUrl is the organization URL). Paths mirror dev.azure.com; the discovery contract (connectionData/resourceAreas) is served, so official SDKs route correctly.`,
   nextSteps: (baseUrl, org) => [`Azure DevOps: curl "${baseUrl}/${org}/_apis/projects?api-version=7.1"`],
@@ -148,6 +161,7 @@ const ado: McpProviderDef = {
 
 const jira: McpProviderDef = {
   id: "jira",
+  orientNote: "Paths under /rest/api/3 and /rest/agile/1.0; issue search is /rest/api/3/search/jql (the old /search answers 410).",
   howTo: (baseUrl) =>
     `Point your Jira client (e.g. jira.js Version3Client, python jira) at ${baseUrl} as the host. Paths mirror {site}.atlassian.net: rest/api/3 + rest/agile/1.0; the removed old /search family serves 410 like live Jira, use /rest/api/3/search/jql.`,
   nextSteps: (baseUrl) => [`Jira: curl "${baseUrl}/rest/api/3/search/jql?jql=${encodeURIComponent("project = ARGO ORDER BY updated DESC")}&fields=summary,status"`],
@@ -160,6 +174,7 @@ const jira: McpProviderDef = {
 
 const linear: McpProviderDef = {
   id: "linear",
+  orientNote: "GraphQL only, at /graphql; a bare API key or a Bearer token in Authorization.",
   howTo: (baseUrl) =>
     `Point @linear/sdk at ${baseUrl}/graphql via the client's apiUrl option (Linear is GraphQL-only: one endpoint). Both auth forms pass: a bare API key in Authorization, or an OAuth Bearer token.`,
   nextSteps: (baseUrl) => [
@@ -183,6 +198,7 @@ const linear: McpProviderDef = {
 
 const anthropic: McpProviderDef = {
   id: "anthropic",
+  orientNote: "Admin API under /v1/organizations; headers x-api-key (any value) and anthropic-version: 2023-06-01, which is required.",
   howTo: (baseUrl) =>
     `Point the official anthropic SDK's Admin-API calls at ${baseUrl} via the client's baseURL option (or curl directly). Send x-api-key (any value is accepted; the sandbox has no credential ceremony) and the REQUIRED anthropic-version: 2023-06-01 header. This is the org's AI-telemetry surface: members, workspaces, API keys, usage & cost reports, and the Claude Code Analytics report, all reconciling with the git activity on the gh./gl./bb./ado. hosts.`,
   nextSteps: (baseUrl) => [
@@ -198,6 +214,7 @@ const anthropic: McpProviderDef = {
 
 const cursor: McpProviderDef = {
   id: "cursor",
+  orientNote: "HTTP Basic with the key as username and an empty password (curl -u any-key:); admin usage reads are POSTs with a JSON date range.",
   howTo: (baseUrl) =>
     `Point your Cursor team-API calls at ${baseUrl} (curl or any HTTP client; Cursor publishes no official SDK). Auth is HTTP Basic with the key as the USERNAME and an empty password (curl -u any-key:) or a Bearer token; any value is accepted. Admin usage endpoints are POST-as-read (JSON date-range body, epoch ms); analytics + AI code tracking are GETs with startDate/endDate. The AI code tracking commits carry REAL SHAs: every commitHash resolves on the gh./gl./bb./ado. hosts.`,
   nextSteps: (baseUrl) => [
@@ -213,6 +230,7 @@ const cursor: McpProviderDef = {
 
 const devin: McpProviderDef = {
   id: "devin",
+  orientNote: "Paths under /v3/enterprise.",
   howTo: (baseUrl) =>
     `Point your Devin v3 API calls at ${baseUrl} (curl or a client generated from the official v3-openapi.yaml). Auth is a Bearer token (Devin's cog_ service-user keys; any value is accepted here). The enterprise scope serves the sandbox's tier-1 slice: sessions, members/users, ACU consumption (PST day buckets, as documented), and usage metrics. Session PRs link to real pulls on the git hosts, with matching identities.`,
   nextSteps: (baseUrl) => [
@@ -228,6 +246,7 @@ const devin: McpProviderDef = {
 
 const slack: McpProviderDef = {
   id: "slack",
+  orientNote: "Paths are /api/<method>; a failure is HTTP 200 with ok: false, as slack.com answers.",
   howTo: (baseUrl) =>
     `Point @slack/web-api (or curl) at ${baseUrl} via the client's slackApiUrl option (paths are /api/<method>, exactly like slack.com/api). Auth is a Bearer bot/user token (xoxb-…/xoxp-…; any value is accepted here). This is the org's team-messaging surface: channels, history, threads, reactions, and the workspace roster: the SAME story the git hosts and trackers tell, discussed. The #incident-bridge channel's burst brackets the real incident issue; #releases announcements cite real tags. Success and failure are BOTH HTTP 200 with an ok boolean, which is Slack's real error model.`,
   nextSteps: (baseUrl) => [
@@ -243,6 +262,7 @@ const slack: McpProviderDef = {
 
 const openai: McpProviderDef = {
   id: "openai",
+  orientNote: "Admin paths under /v1/organization.",
   howTo: (baseUrl) =>
     `Point the official openai SDK (or curl) at ${baseUrl} via the client's baseURL option. Auth is a Bearer admin key (sk-admin-…; any value is accepted here). This is the org's OpenAI platform telemetry: users, projects, admin-key metadata, completions usage, and costs: the codex cohort's usage, reconciling with the git activity on the git hosts.`,
   nextSteps: (baseUrl) => [
@@ -272,6 +292,7 @@ export const CODEX_WORKSPACE = "2c9bcd8f-c169-4ce5-a266-c8cba93fbad5";
 
 const chatgpt: McpProviderDef = {
   id: "chatgpt",
+  orientNote: `Paths under /v1/analytics/codex/workspaces/${CODEX_WORKSPACE}, the one workspace.`,
   howTo: (baseUrl) =>
     `Point your Codex Enterprise Analytics calls at ${baseUrl} (curl or any HTTP client; the API is documented by an official OpenAPI, not an SDK). Auth is a Bearer workspace Admin key (any value is accepted here). This universe has ONE workspace, ${CODEX_WORKSPACE}; every path is /v1/analytics/codex/workspaces/{workspace_id}/{usage|code_reviews|code_review_responses}, windowed by start_time/end_time in Unix seconds (end_time exclusive). Usage rows are per user by default and workspace-wide with group=workspace. This is the SAME codex cohort the openai host bills: estimated_cost_usd over a window sums to exactly the openai /v1/organization/costs total for it, and code_attribution counts real commits that resolve on the git hosts.`,
   nextSteps: (baseUrl) => [
@@ -288,6 +309,7 @@ const chatgpt: McpProviderDef = {
 
 const teams: McpProviderDef = {
   id: "teams",
+  orientNote: "Microsoft Graph paths under /v1.0; an Authorization header is required (any value).",
   howTo: (baseUrl) =>
     `Point @microsoft/microsoft-graph-client (or curl) at ${baseUrl} via the client's baseUrl option. Clients target graph.microsoft.com, so graph.sandboxapis.dev is the drop-in prefix (teams.sandboxapis.dev aliases it). Auth is any Bearer token (real Graph wants an Entra JWT; any value passes here, but the header must be present, and its absence answers Graph's real 401). This is the Microsoft Teams rendering of the org's team-messaging surface: the SAME channels, threads, and byte-identical message text the Slack host serves, in Graph's dialect: /v1.0/me/joinedTeams, then /teams/{id}/channels, then channel messages, then replies, with OData paging (@odata.nextLink/$skiptoken; channel messages default to 20 per page). Everything in Graph outside the teamwork slice answers a coverage-honest Graph-shaped error.`,
   nextSteps: (baseUrl) => [
@@ -303,6 +325,7 @@ const teams: McpProviderDef = {
 
 const sentry: McpProviderDef = {
   id: "sentry",
+  orientNote: "Paths under /api/0.",
   howTo: (baseUrl) =>
     `Point a Sentry API client at ${baseUrl}. Paths are /api/0/…, exactly like sentry.io. sentry-cli takes --url (or SENTRY_URL); the official sentry-mcp server takes --host / SENTRY_HOST. Auth is a Bearer token (any value is accepted here). This is the org's ERROR TRACKING surface: projects are the services the org deploys, issues are deduplicated error signatures, and an event's stack frames name REAL files at REAL commit shas: take a frame's filename and lineNo here and fetch the same file at the same sha from the git host, and the source lines match. The incident the trackers and chat hosts discuss is the same incident firing here.`,
   nextSteps: (baseUrl, org) => [
@@ -318,6 +341,7 @@ const sentry: McpProviderDef = {
 
 const pagerduty: McpProviderDef = {
   id: "pagerduty",
+  orientNote: "Root-level paths; auth header Authorization: Token token=<any>; GET /incidents takes date_range=all for this data set.",
   howTo: (baseUrl) =>
     `Point a PagerDuty API client at ${baseUrl}. Paths are root-level (/incidents, /services, /oncalls), exactly like api.pagerduty.com, with no version prefix: PagerDuty versions in the Accept header. The official PagerDuty MCP server takes PAGERDUTY_API_HOST; pdpyras takes PDSession(url=...); the Go and Node SDKs take a base-URL option. Auth is 'Authorization: Token token=<key>' (any value is accepted here). This is the org's ON-CALL surface: services are what the org deploys, escalation policies and schedules decide who is woken, and an incident's log entries are the real timeline: alert fired, page sent, page acknowledged, fix resolved. ONE THING TO KNOW: GET /incidents defaults to the last month (PagerDuty's own default) and this universe's incident is older, so pass date_range=all.`,
   nextSteps: (baseUrl) => [
@@ -363,6 +387,7 @@ const pagerduty: McpProviderDef = {
 
 const salesforce: McpProviderDef = {
   id: "salesforce",
+  orientNote: "The base URL is the instance URL; paths under /services/data/v67.0; Account, Contact, Opportunity and Case.",
   howTo: (baseUrl) =>
     `Point a Salesforce client at ${baseUrl} as its INSTANCE URL. jsforce takes instanceUrl on the Connection constructor, simple-salesforce takes instance_url, the sf CLI takes --instance-url. Paths mirror an org exactly: /services/data for the version list, /services/data/v67.0/... for everything else. Any access token, or none, is accepted. WHAT IS SERVED: every read operation the coverage manifest enumerates, over FOUR objects only: Account, Contact, Opportunity, Case. That is GET /services/data (37 versions, a verbatim capture of a real org's response), the resource map, describe and describeGlobal, records by id and by external id, the bounded SOQL at /query and /queryAll, a bounded SOSL at /search and /parameterizedSearch, the replication windows, record counts, the composite retrieve, and the org interface Salesforce ships in every org (page and compact layouts, list views and their results, quick actions, search layouts, tabs, theme, app menus, limits, the standard action catalogue), each shape taken from a real Developer Edition org and narrowed to the four objects. Reports, dashboards and Bulk API jobs answer empty lists, because nobody has saved a report or run a job in a read-only data set. THE SOQL IS A BOUNDED SUBSET: SELECT (and COUNT()), FROM, WHERE with AND/OR/NOT/parens/IN/LIKE, ORDER BY with NULLS placement, LIMIT and OFFSET. Anything else (a relationship subquery, a parent field path like Account.Name, GROUP BY, SUM(), FIELDS(ALL), WITH SECURITY_ENFORCED, a week-based date literal) answers 400 NAMING the construct, never a wrong answer and never a silently-ignored clause. Anything not enumerated (Tooling, Metadata, Chatter, any other object) answers Salesforce's own 404 with an x-sandboxapis-coverage header, meaning NOT BUILT YET rather than broken. ONE THING TO KNOW ABOUT PINS: the CRM ships with generation hello-14, and every generation after it inherits it. Live rides hello-23. The newest pin, sf-v67-g12, rides hello-20 (behind live since the 2026-10-22 cutover), and sf-v67-g11 rides hello-16, sf-v67-g10 hello-15, sf-v67-g9 hello-14. Every CRM operation answers on all five of those. Only sf-v67-g8 is older: it rides hello-13, which predates the CRM, so there every CRM operation answers a 404 that says so in words while /services/data keeps working. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/salesforce for what has landed since.`,
   nextSteps: (baseUrl) => [
@@ -379,6 +404,7 @@ const salesforce: McpProviderDef = {
 
 const hubspot: McpProviderDef = {
   id: "hubspot",
+  orientNote: "Paths under /crm/v3; companies, contacts, deals and tickets.",
   howTo: (baseUrl) =>
     `Point a HubSpot client at ${baseUrl}. @hubspot/api-client takes basePath on the Client constructor, and every SDK takes a base URL; it replaces https://api.hubapi.com. Paths mirror HubSpot exactly. Any token, or none, is accepted. WHAT IS SERVED: companies, contacts, deals (written /crm/v3/objects/0-3, the spelling HubSpot's own document uses) and tickets, each with its collection, its get-by-id, its POST .../search and its POST .../batch/read, with paging.next.after cursors, ?properties=, ?propertiesWithHistory= and ?associations=; plus the property catalogue and its groups under /crm/v3/properties/, both pipelines and their stages under /crm/v3/pipelines/, the owner roster at /crm/v3/owners, and the custom-object schema list. READ THIS BEFORE YOU START: the CRM data itself arrives in generation hello-14, and every generation after it inherits it. Live rides hello-23. The newest pin, hubspot-v3-g12, rides hello-20 (behind live since the 2026-10-22 cutover), and hubspot-v3-g11 rides hello-16, hubspot-v3-g10 hello-15, hubspot-v3-g9 hello-14. All five of those carry the CRM. Only hubspot-v3-g8 is older: it rides hello-13 and answers those rows with a 404 whose message says exactly that ("This universe predates the CRM canon..."). It is NOT an empty list, deliberately: an empty collection would tell you this org has no contacts, which is false and which no SDK could detect. Two more 404s to tell apart: a path outside coverage carries x-sandboxapis-coverage-kind: endpoint, and a record that simply does not exist carries no coverage header at all. Values in enumerated properties are this portal's own vocabulary; read /crm/v3/properties/{objectType} to learn it, exactly as you would against a real HubSpot portal. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/hubspot for the row-by-row coverage.`,
   nextSteps: (baseUrl) => [
@@ -396,6 +422,7 @@ const hubspot: McpProviderDef = {
 
 const zendesk: McpProviderDef = {
   id: "zendesk",
+  orientNote: "Paths under /api/v2 (a .json suffix is accepted); HTTP Basic.",
   howTo: (baseUrl) =>
     `Point a Zendesk Support client at ${baseUrl}. Paths are /api/v2/… exactly as on a real <subdomain>.zendesk.com, and the .json suffix Zendesk's own clients append is accepted too. node-zendesk takes endpointUri; zenpy takes url=; the Ruby client takes config.url. Auth is HTTP Basic (any value is accepted here). READ THIS BEFORE YOU PLAN A WALK: this host's surface arrived across TWO generations, so which host you point at decides what answers. The TICKET QUEUE ships with hello-14: tickets with their comments, audits and metrics, the one user space (agents/admins and end users, told apart by 'role'), organizations, groups and memberships, requests, satisfaction ratings, tags, search and the incremental exports. The DESK CONFIGURATION ships with hello-15: macros, views, triggers with revision history, automations, SLA policies, brands, ticket fields and forms, the suspended queue and its skips, saved searches, email notifications, attachments, job statuses and the admin audit_logs. The LIVE host rides hello-23, which inherits both and answers all of it, and so does the newest pin, zendesk-v2-g12, frozen on hello-20: behind live since the 2026-10-22 cutover. The zendesk-v2-g11 pin rides hello-16 and the zendesk-v2-g10 pin hello-15, and both answer all of it as well. The zendesk-v2-g9 pin rides hello-14: the queue answers, the configuration rows answer a 404 naming hello-15. The zendesk-v2-g8 pin rides hello-13, older than the desk itself: every desk endpoint answers a 404 naming hello-14 and the locale endpoints keep working. Never an empty array pretending the org has no desk, on any of those six. A pin never gains a later generation; its bytes never move. WHAT IS UNCOVERED ON EVERY GENERATION: the add-on surfaces (custom objects, skill-based routing, IT asset management, task lists, dynamic content, targets and the sharing agreements), each answering an explicit coverage 404. When the desk answers: both pagination grammars work and you get the one you ask for ('page'+'per_page' for the offset envelope, 'page[size]'+'page[after]' for the cursor one). Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/zendesk for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -413,6 +440,7 @@ const zendesk: McpProviderDef = {
 
 const circleci: McpProviderDef = {
   id: "circleci",
+  orientNote: "Paths under /api/v2; Circle-Token header.",
   howTo: (baseUrl) =>
     `Point a CircleCI client at ${baseUrl}. Paths are /api/v2/… exactly as on circleci.com, and both spellings of a project slug work (gh/olympus-labs/<repo> and the URL-escaped gh%2Folympus-labs%2F<repo>). mcp-server-circleci takes CIRCLECI_BASE_URL; the circleci CLI takes --host; anything else takes a base URL. Auth is a Circle-Token header or a bearer token, and any value, or none, is accepted here. WHAT IS RENDERED: the CI story the universe already tells. A PIPELINE is one commit that CI ran on, its WORKFLOWS are the runs on that commit ("ci", "lint", "release") and its JOBS are their jobs: the same runs, the same shas and the same people that gh./gl./bb./dev.azure hosts serve for the identical commit, which is the point of reading it here. Also served: /me and /user/{id} over the org roster, /organization/{org-slug-or-id}, /project/{project-slug} over the canonical repositories, and the ACCOUNT CONFIGURATION around a build (contexts and their restrictions, project environment variables, pipeline definitions, triggers and the outbound webhook). WHAT IS NOT: there is no build LOG on this host, because CircleCI API v2 declares no log endpoint at all; read the same job's output on gh./gl./bb./ado. instead. The aggregate insights summaries and time-series, and the whole deploy/rollback family, answer an explicit coverage 404; a usage-export job by id answers CircleCI's own 404 with an x-sandboxapis-refusal header, because the job is created by a POST this universe refuses and no such id can exist. ONE GENERATION NOTE: schedules, test results and flaky tests, checkout keys, project settings, OIDC claims, identity groups, the OTLP exporter, the URL orb source, config policies with their decision log, and /me/collaborations all read the CI configuration canon, which ships with generation hello-15. Live rides hello-23, which inherits it, and answers them; so do the circleci-v2-g12 pin on hello-20 (behind live since the 2026-10-22 cutover), the circleci-v2-g11 pin on hello-16 and the circleci-v2-g10 pin on hello-15 itself; every pin registered before that generation answers a 404 naming it, never an empty collection, and never gains it later because a pin's bytes do not move. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/circleci for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -429,6 +457,7 @@ const circleci: McpProviderDef = {
 
 const buildkite: McpProviderDef = {
   id: "buildkite",
+  orientNote: "Paths under /v2; a job's log is at its log_url.",
   howTo: (baseUrl) =>
     `Point a Buildkite client at ${baseUrl}. Paths are /v2/… exactly as on api.buildkite.com. go-buildkite takes WithBaseURL; pybuildkite takes base_url; the bk CLI reads BUILDKITE_REST_API_ENDPOINT. Auth is 'Authorization: Bearer <anything>', and no token at all works too. WHAT IS RENDERED: the CI walk, end to end: the organization, its pipelines (one per repository CI workflow), each pipeline's builds, each build's jobs, and each job's LOG OUTPUT with the real command output, exit code and per-line timestamps. The builds are the SAME runs gl./bb./ado. serve for the same commits, at the same SHAs, by the same people. A build here and a pipeline run there are one run in two dialects. ALSO SERVED, AS HONEST EMPTY LISTS: the organization's agent list and the build/job annotation lists. Buildkite returns only CONNECTED AND STOPPING agents and no build here is in flight (every one has finished), so [] is the true answer rather than a gap; an annotation is uploaded by 'buildkite-agent annotate' from inside a job, and no job in this universe ran it. Those are 200s with an empty array, never 404s. WHAT IS NOT: the custom emoji catalogue, because Buildkite publishes it in a repository that carries no licence of any kind; there is no grant to republish it, and serving the handful of entries the docs quote would misstate how complete it is. It answers an explicit coverage 404 rather than an invented value. The whole of cluster, queue, schedule, template, trigger, portal and rule administration is uncovered and says so. TWO GENERATION NOTES: job logs need universe generation hello-13 or later, and ARTIFACTS (metadata, content and download) need hello-15, the generation that gave the canonical build artifact the job link a Buildkite artifact's job_id hangs off. Live rides hello-23, which inherits it, and so do the buildkite-v2-g12 pin on hello-20 (behind live since the 2026-10-22 cutover), the buildkite-v2-g11 pin on hello-16 and the buildkite-v2-g10 pin on hello-15 itself. On an older snapshot each answers a 404 that names the generation and the rest of the walk still serves. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/buildkite for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -446,6 +475,7 @@ const buildkite: McpProviderDef = {
 
 const statuspage: McpProviderDef = {
   id: "statuspage",
+  orientNote: "Paths under /v1; auth header Authorization: OAuth <any>, not Bearer.",
   howTo: (baseUrl) =>
     `Point a Statuspage client at ${baseUrl}. Paths are /v1/… exactly as on api.statuspage.io, so a caller keeps writing /v1/pages/{page_id}/incidents unchanged. Auth is 'Authorization: OAuth <anything>' (the prefix is OAuth, NOT Bearer; that is Statuspage's own scheme), and no token at all works too; the ?api_key= query param the docs describe is accepted as well. A .json suffix on any path is tolerated, as the real API's own examples use. WHAT IS RENDERED: the customer-facing status story, end to end: the org's two status pages (one public, one partner-only), the components each page publishes, every incident and scheduled maintenance posted to them, each incident's full update cadence (investigating -> identified -> monitoring -> resolved) with per-component old_status/new_status transitions, the published postmortems, and the page's subscribers with their counts and by-state histogram. THE INCIDENTS ARE THE SAME OUTAGES sentry./pd. serve the responder-facing half of: one canonical incident, the same timestamps, the same affected services. A Statuspage incident and a PagerDuty status-page post are one event in two dialects. Component status is LIVE and derived from the incident record: a component reads degraded_performance or major_outage only while a post that impacts it is still open. WHAT IS NOT: component groups, metrics and metrics providers, uptime calculations, page access users and groups, incident templates and the status embed config. This universe carries no canonical fact behind any of them, so each answers an explicit coverage 404 rather than an invented value or an empty list that would assert the fact is absent rather than unmodelled. ONE GENERATION NOTE: the unsubscribed roster IS served, and it needs generation hello-15, the generation that gave this universe a subscription state meaning "unsubscribed" at all. Live rides hello-23, which inherits it, and answers it; so do the statuspage-v1-g12 pin on hello-20 (behind live since the 2026-10-22 cutover), the statuspage-v1-g11 pin on hello-16 and the statuspage-v1-g10 pin on hello-15 itself; a pin frozen earlier answers a 404 naming the generation rather than an empty list that would read as "nobody ever unsubscribed". Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/statuspage for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -463,6 +493,7 @@ const statuspage: McpProviderDef = {
 
 const antigravity: McpProviderDef = {
   id: "antigravity",
+  orientNote: "Gemini Interactions API paths under /v1beta; interactions are reached through /v1beta/triggers.",
   howTo: (baseUrl) =>
     `Point a client for the Gemini Interactions API at ${baseUrl}, a base-URL swap. Paths are /v1beta/… exactly as on generativelanguage.googleapis.com. The JavaScript SDK (@google/genai) takes \`httpOptions: { baseUrl }\`; the Python SDK (google-genai) takes \`http_options={"base_url": ...}\`; both also read the GOOGLE_GEMINI_BASE_URL environment variable. Auth: any x-goog-api-key value, any ?key= value, any 'Authorization: Bearer' token, or none at all. WHAT IS RENDERED: the Antigravity managed agent's runs in this data set, read-only: the scheduled triggers, each trigger's executions, the interaction every execution started (status, usage, environment and its steps: the shell commands the agent ran and a short fact-only summary, never a thought step), the agent environments with a file listing at the commit the run worked on, and the credentials (ids, type, status and times only; no secret field exists). HOW TO FIND AN INTERACTION ID: there is no list of interactions (the real API answers "Method not found."), so walk GET /v1beta/triggers, then GET /v1beta/triggers/{id}/executions, and take trigger_executions[].interaction_id to GET /v1beta/interactions/{id}; Trigger.previous_interaction_id names a trigger's newest one. WHAT IS NOT: inference of any kind (POST /v1beta/interactions, models/...:generateContent and every other Gemini model path answer a refusal or a coverage 404), streaming (?stream=true), webhooks, voices, and every write (a 403 saying this universe is read-only). Live host only: no pinned snapshot exists for this provider yet. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/antigravity for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -480,6 +511,7 @@ const antigravity: McpProviderDef = {
 
 const datadog: McpProviderDef = {
   id: "datadog",
+  orientNote: "Paths under /api/v1 and /api/v2; DD-API-KEY header; the TypeScript client takes DD_SITE set to the host.",
   howTo: (baseUrl) =>
     `Point a Datadog API client at ${baseUrl}. Every Datadog client builds its host as api.<site>, so the site here is dd.sandboxapis.dev and the paths are /api/v1/... and /api/v2/... exactly as on api.datadoghq.com. The TypeScript client (@datadog/datadog-api-client) takes DD_SITE=dd.sandboxapis.dev. The Python client (datadog-api-client) and the Go client reject a site outside Datadog's own list, so give them the whole host: Configuration(host="${baseUrl}") in Python, server index 1 with name set to the host part of ${baseUrl} in Go. Auth: DD-API-KEY and DD-APPLICATION-KEY with any value, or none. The incident API is x-unstable, so the Python client needs configuration.unstable_operations["list_incidents"] = True before it will call it. Datadog's own hosted MCP server cannot be pointed at this host. WHAT IS RENDERED: monitors over the data set's services, metric queries (avg/sum/min/max, p50 and p99 of trace.http.request, by {service}, .rollup(), .as_count(), .as_rate(), one binary operator), monitor events, one dashboard per service, downtimes from maintenance windows, incidents, on-call schedules and escalation policies, service definitions, users, teams, the three managed roles, API and application keys (never a key value), error tracking issues and error logs from the sampled error events. THE DATA ENDS AT 00:00 UTC TODAY: relative windows (now-1h) resolve against that instant, and the last 24 hours always overlap the data set. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/datadog for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -497,6 +529,7 @@ const datadog: McpProviderDef = {
 // Order mirrors PROVIDER_IDS exactly — circleci before zendesk before gitlab,
 const prometheus: McpProviderDef = {
   id: "prometheus",
+  orientNote: "Paths under /api/v1; a bounded PromQL subset; the data ends at 00:00 UTC today.",
   howTo: (baseUrl) =>
     `Point a Prometheus client at ${baseUrl}, a base-URL swap. Paths are /api/v1/... exactly as on a Prometheus server: prometheus-api-client takes \`PrometheusConnect(url="${baseUrl}")\`, prometheus-query takes \`endpoint\`, promtool takes the server URL as its argument, and a Grafana Prometheus datasource takes it as its URL. Auth: any 'Authorization: Bearer' token, any Basic pair, or none. THE DATA ENDS AT 00:00 UTC TODAY on the live host: that instant is "now", so a query with no \`time\` is evaluated there and nothing after it exists. WHAT IS RENDERED: this data set's six services as metric series, one per canon series: http_request_duration_seconds{quantile="0.5"|"0.99"} (seconds), http_requests_total and http_request_errors_total (counters derived from the canon's request and error rates, starting at 0 on the window's first sample), service:http_request_errors:ratio (the error rate as a ratio) and process_cpu_utilization_ratio. Every series carries job, service, team and tier labels. The incident's spike is in service:http_request_errors:ratio at 300-second resolution inside its window; outside it the series are hourly, and the server's lookback is 2h, so use ranges of 2h or more for rate() there. GET /api/v1/rules lists one alerting rule per canon monitor (one group per team), /api/v1/alerts the alerts active at the anchor, and ALERTS / ALERTS_FOR_STATE carry every pending and firing interval, so ALERTS{alertstate="firing"} marks exactly when each canon alert fired and resolved. THE PROMQL SUBSET: selectors with =, !=, =~ and !~; range selectors; rate, increase, avg_over_time, min_over_time and max_over_time; sum, avg, min, max and count with by or without; arithmetic and comparison (with bool) against scalars; one-to-one arithmetic between vectors with identical labels. Anything else (offset, @, subqueries, topk, on(), histogram_quantile, ...) answers 400 bad_data naming the construct. WHAT IS NOT: scrape targets and pools (series arrive by remote write, so those lists are empty), exemplars, the search API (disabled, as on a server without the feature flag), runtime info and self metrics, and every write (refused: this universe is read-only). Live host only: no pinned snapshot exists for this provider yet. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/prometheus for the row-by-row picture.`,
   nextSteps: (baseUrl) => [
@@ -514,6 +547,7 @@ const prometheus: McpProviderDef = {
 
 const grafana: McpProviderDef = {
   id: "grafana",
+  orientNote: "Paths under /api; the data ends at 00:00 UTC today.",
   howTo: (baseUrl) =>
     `Point a Grafana client at ${baseUrl}, a base-URL swap. Paths are /api/... exactly as on a Grafana server: mcp-grafana takes \`GRAFANA_URL=${baseUrl}\` with any service-account token, grafana-client takes \`GrafanaApi.from_url("${baseUrl}")\`, and the Terraform provider takes it as \`url\`. Auth: any 'Authorization: Bearer' token, any Basic pair, or none; you are the data set's founding member, a Grafana server admin. THE DATA ENDS AT 00:00 UTC TODAY on the live host: that instant is "now", so a time range like now-6h to now is the data set's last six hours. WHAT IS RENDERED: this host emulates Grafana OSS 13.2.4. One folder per team (uid team-<team slug>), one dashboard per service (uid svc-<service slug>) with a timeseries panel per metric series, and one Prometheus datasource (uid prometheus) that IS the Prometheus host: /api/datasources/uid/prometheus/resources/api/v1/... and /api/datasources/proxy/uid/prometheus/api/v1/... answer exactly what prom.sandboxapis.dev answers, and POST /api/ds/query returns the same series as data frames. One Grafana-managed alert rule per canon monitor (one group per service, in its team's folder), linked to the panel of the series it watches: /api/prometheus/grafana/api/v1/rules, /api/v1/provisioning/alert-rules, the ruler API and the YAML export all list them, /api/v1/rules/history and /api/annotations carry every state change at the canon fire and resolve times, and the incident is an annotation region on its service's dashboard. The members are the users (organization roles from the data set's membership roles), the teams are the teams, and the organization's one group token is the token of its one service account (metadata only, never a key). WHAT IS NOT: Enterprise-only APIs (role-based access control, reporting, licensing, SAML, recording rules, team sync) answer OSS's own 404; LDAP and quotas are off; there are no public dashboards, snapshots, playlists, library elements, silences or contact points; no Loki datasource, no IRM incidents or OnCall; the app-platform APIs under /apis answer 404 (mcp-grafana then uses the /api paths); every write is refused (this universe is read-only). Live host only: no pinned snapshot exists for this provider yet. Check ${baseUrl.replace(/^https:\/\/[^/]+/, "https://sandboxapis.dev")}/providers/grafana for the row-by-row picture.`,
   nextSteps: (baseUrl) => [

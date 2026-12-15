@@ -20,14 +20,14 @@ Everything is **read-only**. Writes return the provider's own error shape with a
 
 | Tool | What it does |
 |---|---|
-| `orient` | Start here. Full self-orientation, no docs required — including `access`: keyed or not, the requests left this hour, and where to raise the limit. |
-| `check_budget` | Costs nothing. Call it before any loop of more than a handful of requests: limit, remaining, when the window resets. |
+| `orient` | Full self-orientation, no docs required — including `access`: keyed or not, the requests left this hour, and where to raise the limit. |
+| `check_budget` | Costs nothing against the budget: limit, remaining, when the window resets. |
 | `list_repositories` / `get_repository` | Repos, provider-shaped, with provider-form ids. |
 | `list_pull_requests` / `get_pull_request` | PRs/MRs with their reviews or approvals. |
 | `list_issues` | Issues — REST on git hosts and Jira, GraphQL on Linear. |
 | `get_user` | A user by login/username. |
 | `search_commits_by_author` | Commits by author, with SHAs that cross-reference across hosts. |
-| `get_snapshot` | The pinned hostname for drift-free CI. |
+| `get_snapshot` | The pinned hostname for drift-free CI, plus the provider's full client setup and example requests. |
 
 Results come from the same public API a human would point a client at, so anything an agent learns here transfers directly to a `curl` or an Octokit call.
 
