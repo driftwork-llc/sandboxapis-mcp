@@ -23,11 +23,13 @@ Everything is **read-only**. Writes return the provider's own error shape with a
 | `orient` | Full self-orientation, no docs required — including `access`: keyed or not, the requests left this hour, and where to raise the limit. |
 | `check_budget` | Costs nothing against the budget: limit, remaining, when the window resets. |
 | `list_repositories` / `get_repository` | Repos, provider-shaped, with provider-form ids. |
-| `list_pull_requests` / `get_pull_request` | PRs/MRs with their reviews or approvals. |
-| `list_issues` | Issues — REST on git hosts and Jira, GraphQL on Linear. |
+| `list_pull_requests` / `get_pull_request` | PRs/MRs with their reviews or approvals. Complete entries by default, as the host returns them (a GitHub pull-request entry is about 18,000 characters); `summary: true` returns short entries (number, title, state, author, labels, timestamps, web URL, under the host's own field names). |
+| `list_issues` | Issues — REST on git hosts and Jira, GraphQL on Linear; complete by default, with `summary: true` for short entries. |
 | `get_user` | A user by login/username. |
 | `search_commits_by_author` | Commits by author, with SHAs that cross-reference across hosts. |
 | `get_snapshot` | The pinned hostname for drift-free CI, plus the provider's full client setup and example requests. |
+
+The server also registers three prompts (`tour`, `unreviewed_pull_requests`, `pin_github_tests`): first questions a newcomer can pick from the client's prompt menu.
 
 Results come from the same public API a human would point a client at, so anything an agent learns here transfers directly to a `curl` or an Octokit call.
 
@@ -38,6 +40,7 @@ Everything is optional — the server works with no configuration at all.
 | Variable | Effect |
 |---|---|
 | `SANDBOXAPIS_API_KEY` | Lifts the anonymous limit (60 req/hr) to 600. Free key at [sandboxapis.dev](https://sandboxapis.dev/login) — agents exhaust 60/hr quickly. Without it, a refusal names this variable rather than a signup page; with it, a refusal names the rung the key is on. Either way the tool result carries `upgrade` (see below). |
+| `SANDBOXAPIS_MCP_SUMMARY` | Set to `1` to make `list_pull_requests`, `list_issues` and `get_pull_request` return their summarised form by default. A call's own `summary` argument, true or false, always wins. Unset, results are complete, as the providers return them. The hosted server takes the same choice per key, from the dashboard's "MCP results" setting. |
 | `SANDBOXAPIS_BASE_URL_GITHUB` (and `_GITLAB`, `_BITBUCKET`, `_ADO`, `_JIRA`, `_LINEAR`, `_SLACK`, `_TEAMS`, `_SENTRY`, `_PAGERDUTY`, `_STATUSPAGE`, `_SALESFORCE`, `_HUBSPOT`, `_ZENDESK`, `_CIRCLECI`, `_BUILDKITE`, `_ANTHROPIC`, `_OPENAI`, `_CHATGPT`, `_CURSOR`, `_DEVIN`, `_ANTIGRAVITY`, `_PROMETHEUS`, `_GRAFANA, _DATADOG`) | Point a surface elsewhere: a pinned snapshot host, or a self-hosted instance. |
 
 ## When the budget runs out

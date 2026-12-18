@@ -117,6 +117,34 @@ export interface McpConfig {
    * decisions/2026-10-15-0124-oauth-tokens-on-the-gateway.md.
    */
   oauthResourceMetadataUrl?: string;
+  /**
+   * Whether `list_pull_requests`, `list_issues` and `get_pull_request` return
+   * their summarised form when a call does not pass `summary`. A call's own
+   * `summary` argument, true or false, always wins.
+   *
+   * ABSENT or false is the default, and the founder's ruling (2026-12-17):
+   * results are accurate to how the APIs return their responses by default,
+   * and summaries are optional, set by the user. The user sets it in one of two
+   * places: on the hosted endpoint, the key's "MCP results" setting in the
+   * dashboard (`api_keys.mcp_summaries`, migration 0075), which
+   * packages/gateway/src/mcp-route.ts copies here from the caller's resolved
+   * key record; on the npm package, `SANDBOXAPIS_MCP_SUMMARY=1`
+   * (`summaryByDefaultFromEnv`, read by stdio.ts).
+   * decisions/2026-12-17-1851-mcp-summaries-per-key-setting.md.
+   */
+  summaryByDefault?: boolean;
+}
+
+/** The environment variable that makes the npm package summarise by default. */
+export const MCP_SUMMARY_ENV = "SANDBOXAPIS_MCP_SUMMARY";
+
+/**
+ * `summaryByDefault` from the environment: true for `1`, `true`, `yes` or
+ * `on` (any case), false for anything else, including unset. Read by the stdio
+ * entrypoint; the hosted endpoint reads the key's setting instead.
+ */
+export function summaryByDefaultFromEnv(env: Record<string, string | undefined>): boolean {
+  return /^(1|true|yes|on)$/i.test((env[MCP_SUMMARY_ENV] ?? "").trim());
 }
 
 export const DEFAULT_CONFIG: McpConfig = {

@@ -4,6 +4,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpUniverse, type McpUniverseDeps } from "./universe.js";
 import { registerTools } from "./tools.js";
+import { registerPrompts } from "./prompts.js";
 import pkg from "../package.json" with { type: "json" };
 import registry from "../server.json" with { type: "json" };
 
@@ -35,5 +36,6 @@ export function createSandboxMcpServer(deps: McpUniverseDeps): { server: McpServ
     },
   );
   registerTools(server, universe);
+  registerPrompts(server);
   return { server, universe };
 }

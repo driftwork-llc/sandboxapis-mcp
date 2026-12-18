@@ -117,7 +117,7 @@ export async function buildOrientation(u: McpUniverse): Promise<Orientation> {
   return {
     // Generic by design — the providers[] list right below is the factual
     // enumeration, so this line never goes stale on a provider launch.
-    service: "SandboxAPIs: read-only, API-compatible replicas of the developer tools you already use, all pre-loaded with the same simulated data set.",
+    service: "SandboxAPIs: read-only, API-compatible replicas of the developer tools you already use, all pre-loaded with the same simulated data set. It does not run code and does not serve an LLM.",
     readOnly: "Every universe is READ-ONLY. Mutations (writes, GraphQL mutations) return the provider's error shape with a friendly message.",
     access: toAccess(budget),
     universe: { name: cfg.universe, theme: cfg.theme, org: { login: orgBody.login ?? orgLogin, name: orgName } },
@@ -163,6 +163,23 @@ export async function buildOrientation(u: McpUniverse): Promise<Orientation> {
  */
 export const ORIENT_RESULT_MAX_CHARS = 10_000;
 
+/**
+ * The upper bound on every other tool's result, in characters of the text the
+ * tool returns (compact JSON, `json()` in tools.ts): each of the three tools
+ * with a summarised form called with `summary: true`, every other tool with
+ * its default arguments. The three tools' default, complete form is the
+ * provider's own response and is not bounded here (founder ruling 2026-12-17:
+ * accurate to how the APIs return their responses by default; summaries
+ * optional, set by the user). `tool-result-size.test.ts` calls each tool
+ * against the default data set, whose entries are production-sized (a GitHub
+ * pull-request entry is about 18,000 characters there as in production). The
+ * largest result measured 17,184 characters (Linear's `list_issues`, which has
+ * no shorter form) when this was set. A result that needs more than this is a
+ * change to the result, not to this number.
+ * decisions/2026-12-17-1650-mcp-compact-list-results.md.
+ */
+export const TOOL_RESULT_MAX_CHARS = 20_000;
+
 /** The `orient` tool result. See the file header for what moved out of it. */
 export interface OrientResult {
   service: string;
@@ -205,7 +222,7 @@ export function toOrientResult(o: Orientation, cfg: McpConfig): OrientResult {
     access: o.access,
     universe: o.universe,
     clients:
-      "Each provider's baseUrl replaces the vendor's API host in the vendor's own client or in curl: paths, JSON bodies, headers, status codes and error bodies follow the vendor's API. Any credential value is accepted, in Authorization: Bearer unless the provider's note names another header.",
+      "Each provider's baseUrl replaces the vendor's API host in the vendor's own client or in curl: paths, JSON bodies, headers, status codes and error bodies follow the vendor's API. Any credential value is accepted, so send a SandboxAPIs key or a made-up value and never a real vendor token. It goes in Authorization: Bearer unless the provider's note names another header.",
     providers: o.providers.map(({ id, baseUrl }) => {
       const note = mcpProviderById[id].orientNote;
       return note === undefined ? { id, baseUrl } : { id, baseUrl, note };

@@ -8,6 +8,7 @@ import { PROVIDER_IDS } from "./provider-ids.js";
 import { LINK_ACCOUNT_DESCRIPTION, OAUTH_SCOPE, snapshotBaseUrl, type McpConfig } from "./config.js";
 import { buildOrientResult } from "./discovery.js";
 import { mcpProviderById } from "./providers.js";
+import { ISSUE_LIST_SHAPES, PULL_LIST_SHAPES, compactPullBundle, listSummaryNote, summariseList, type ListShape } from "./summaries.js";
 import { BUDGET_PATH, BUDGET_PROVIDER, hostedAnonymousRefusalMessage, keyRemedy, readBudget, resetsInSeconds, upgradeUrlFor } from "./budget.js";
 import type { McpUniverse, Provider, RestResult } from "./universe.js";
 
@@ -32,16 +33,14 @@ export function readOnlyAnnotations(title: string, openWorld: boolean): ToolAnno
   return { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: openWorld };
 }
 
-/** Wrap any JSON-able payload as a tool result, pretty-printed. */
+/** Wrap any JSON-able payload as a tool result, serialized without
+ *  indentation. Every tool's result is: the two-space indent was about a fifth
+ *  of a pretty-printed result (1,800 characters of `orient`'s, 13,000 of a
+ *  GitHub pull-request list's), a model reads compact JSON as well, and
+ *  `ORIENT_RESULT_MAX_CHARS` and `TOOL_RESULT_MAX_CHARS` count the text exactly
+ *  as this writes it. decisions/2026-12-17-1650-mcp-compact-list-results.md. */
 function json(payload: unknown, isError = false): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], isError };
-}
-
-/** The `orient` result, serialized without indentation: the two-space indent
- *  was about 1,800 of its characters, and `ORIENT_RESULT_MAX_CHARS` counts the
- *  text exactly as this writes it. */
-function compactJson(payload: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(payload) }], isError: false };
+  return { content: [{ type: "text", text: JSON.stringify(payload) }], isError };
 }
 
 // ---- OAuth, in the dialect OpenAI's Apps SDK reads --------------------------
@@ -173,8 +172,54 @@ async function passthrough(u: McpUniverse, provider: Provider, path: string): Pr
   return refusable(u, { provider, path, status: r.status, body: r.body, ...hintsOf(r) }, !r.ok);
 }
 
+/**
+ * A list tool's result: `passthrough`'s, the provider's complete entries,
+ * unless `summary` is set; then each entry is summarised by `shape`
+ * (summaries.ts). A summarised result carries
+ * `summary`, one sentence naming the entry count and where the complete
+ * entries are. A refusal, an error status, a provider with no shape and a body
+ * not in the expected shape all return the body unchanged, with no `summary`.
+ */
+async function listResult(u: McpUniverse, provider: Provider, path: string, shape: ListShape | undefined, summary: boolean, alsoFull?: string): Promise<CallToolResult> {
+  const r = await u.restGet(provider, path);
+  const summarised = summary && r.ok && shape ? summariseList(r.body, shape) : undefined;
+  if (!summarised) return refusable(u, { provider, path, status: r.status, body: r.body, ...hintsOf(r) }, !r.ok);
+  return refusable(u, { provider, path, status: r.status, summary: listSummaryNote(summarised.count, provider, alsoFull), body: summarised.body }, false);
+}
+
+/** The `summary` argument of the three tools with a summarised form. Off by
+ *  default: by founder ruling (2026-12-17) a tool result is, by default, what
+ *  the provider's API returns, and the summarised form is the user's choice,
+ *  per call or as a default (`McpConfig.summaryByDefault`: a key's dashboard
+ *  setting on the hosted endpoint, SANDBOXAPIS_MCP_SUMMARY on the npm
+ *  package). The argument, when passed, always wins over that default.
+ *  decisions/2026-12-17-1650-mcp-compact-list-results.md,
+ *  decisions/2026-12-17-1851-mcp-summaries-per-key-setting.md. */
+const summaryArg = (what: string, byDefault: boolean) =>
+  z
+    .boolean()
+    .optional()
+    .describe(
+      byDefault
+        ? `When true or omitted, ${what}, because summaries are this connection's default, set by the key's owner or by SANDBOXAPIS_MCP_SUMMARY; when false, the provider's complete response.`
+        : `When true, ${what}; when omitted or false, the provider's complete response. A key's owner can make true the default in the SandboxAPIs dashboard, and SANDBOXAPIS_MCP_SUMMARY=1 does so on the npm package.`,
+    );
+
+/** Whether a call returns the summarised form: its own `summary` argument
+ *  when passed, true or false, and otherwise the connection's default. */
+function wantsSummary(summary: boolean | undefined, cfg: McpConfig): boolean {
+  return summary ?? cfg.summaryByDefault === true;
+}
+
 export function registerTools(server: McpServer, u: McpUniverse): void {
   const cfg = u.config;
+  const byDefault = cfg.summaryByDefault === true;
+  // Appended to the three descriptions on a connection that summarises by
+  // default, so the description a model reads states this connection's
+  // default rather than the server's.
+  const defaultNote = byDefault
+    ? " On this connection summary defaults to true, the setting of the key's owner or of SANDBOXAPIS_MCP_SUMMARY; summary: false returns the complete response."
+    : "";
   // Spread into every registration below: `_meta.securitySchemes` on the
   // hosted endpoint, nothing at all on the stdio package.
   const toolMeta = securitySchemesFor(cfg);
@@ -208,7 +253,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
         "Auth: an unrecognised token is served as anonymous. The reserved tokens sandboxapis-invalid-token and sandboxapis-revoked-token, sent in the auth header to the GitHub, GitLab, Jira, Slack or Sentry base URL, are answered with that vendor's own auth refusal.",
       inputSchema: {},
     },
-    async () => compactJson(await buildOrientResult(u)),
+    async () => json(await buildOrientResult(u)),
   );
 
   // ---- Budget -------------------------------------------------------------
@@ -311,7 +356,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       title: "List a repository's pull requests or merge requests",
       annotations: readOnlyAnnotations("List a repository's pull requests or merge requests", true),
       description:
-        "Lists the pull requests of one repository on GitHub, Bitbucket or Azure DevOps, or its merge requests on GitLab, exactly as that host's REST API returns them: the first page at the host's default page size (30 on GitHub), each entry in the host's own shape with its number (pullRequestId on Azure DevOps), title, state and author. Reviews and approvals are not part of this list. state takes 'open', 'closed', 'merged' or 'all' and is translated into each host's own vocabulary; GitHub has no merged state, so 'merged' reads its closed requests and merged_at tells them apart. When repo is omitted the org's flagship repository is read. Read-only, no side effects. Returns {provider, path, status, body}; a provider id that is not a git host returns an error naming the git hosts.",
+        "Lists the pull requests of one repository on GitHub, Bitbucket or Azure DevOps, or its merge requests on GitLab: the first page at the host's default page size (30 on GitHub). By default each entry is complete, in the host's own shape, exactly as the REST path in the result returns it at that host's base URL. Complete entries are large: a GitHub pull-request entry is about 18,000 characters, most of it the repository objects inside head and base, so a default GitHub list is 50,000 to 130,000 characters or more. With summary set to true each entry is short (a few hundred characters), keeping the host's own field names and values for its number (iid on GitLab, id on Bitbucket, pullRequestId on Azure DevOps), title, state, draft marker, author, labels, created, updated, merged and closed timestamps and web URL, which is enough to choose which requests to read next, and the result's summary field states the entry count. Reviews and approvals are not part of this list; get_pull_request returns one request with them. state takes 'open', 'closed', 'merged' or 'all' and is translated into each host's own vocabulary; GitHub has no merged state, so 'merged' reads its closed requests and merged_at tells them apart. When repo is omitted the org's flagship repository is read. Read-only, no side effects. Returns {provider, path, status, body}, plus summary when the result is summarised; a provider id that is not a git host returns an error naming the git hosts." + defaultNote,
       inputSchema: {
         provider: providerArg.describe(`The git host to read from, one of the git host ids ${GIT_HOSTS}, e.g. 'gitlab' for merge requests.`),
         repo: z.string().optional().describe("The repository name without the organisation, e.g. 'parthenon', the flagship repo, which is used when omitted."),
@@ -319,13 +364,14 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
           .enum(["open", "closed", "merged", "all"])
           .optional()
           .describe("The state filter, one of 'open', 'closed', 'merged' or 'all', e.g. 'merged'; when omitted the provider's own default applies."),
+        summary: summaryArg("each entry is shortened to the fields the tool description lists", byDefault),
       },
     },
-    async ({ provider, repo, state }) => {
+    async ({ provider, repo, state, summary }) => {
       const guard = requireGit(provider);
       if (guard) return guard;
       const base = projectPath(u, provider, repo ?? cfg.flagshipRepo);
-      return passthrough(u, provider, mcpProviderById[provider].pullsPath!(base, state));
+      return listResult(u, provider, mcpProviderById[provider].pullsPath!(base, state), PULL_LIST_SHAPES[provider], wantsSummary(summary, cfg), "get_pull_request returns one request with its reviews or approvals");
     },
   );
 
@@ -336,7 +382,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       title: "Get a pull/merge request with its reviews",
       annotations: readOnlyAnnotations("Get a pull/merge request with its reviews", true),
       description:
-        "Fetches one PR (GitHub) / MR (GitLab) plus its reviews (GitHub) / approvals (GitLab). Returns both in one result; each carries provider-form ids for cross-referencing.",
+        "Fetches one pull request with its review record in one result: the pull request and its reviews on GitHub, the merge request and its approvals on GitLab, the pull request and its activity on Bitbucket, the pull request and its threads on Azure DevOps, each carrying provider-form ids for cross-referencing. By default every part is complete, as each host's REST API returns it; a GitHub result is about 20,000 characters, about 14,000 of them the repository objects inside the pull request's head and base. With summary set to true, GitHub's head and base keep label, ref, sha and repo.full_name in place of those repository objects (about 7,000 characters in all) and the result's summary field says so; every other field, the reviews, and the other hosts' results, which embed no object of that size, are unchanged. Read-only, no side effects." + defaultNote,
       inputSchema: {
         provider: providerArg.describe(`The git host to read from, one of the git host ids ${GIT_HOSTS}, e.g. 'github'.`),
         number: z
@@ -345,14 +391,20 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
           .positive()
           .describe("The pull request number as the provider shows it (the merge request iid on GitLab), a positive integer, e.g. 47."),
         repo: z.string().optional().describe("The repository name without the organisation, e.g. 'parthenon', the flagship repo, which is used when omitted."),
+        summary: summaryArg("GitHub's head and base keep label, ref, sha and repo.full_name in place of their repository objects", byDefault),
       },
     },
-    async ({ provider, number, repo }) => {
+    async ({ provider, number, repo, summary }) => {
       const guard = requireGit(provider);
       if (guard) return guard;
       const base = projectPath(u, provider, repo ?? cfg.flagshipRepo);
       const bundle = await mcpProviderById[provider].pullBundle!((p, path) => u.restGet(p, path), base, number);
-      return json(bundle.payload, !bundle.ok);
+      const compact = !wantsSummary(summary, cfg) || !bundle.ok ? undefined : compactPullBundle(provider, bundle.payload);
+      if (!compact) return json(bundle.payload, !bundle.ok);
+      return json({
+        ...compact,
+        summary: `pull.head and pull.base keep label, ref, sha and repo.full_name. summary: false returns them whole, as GET ${base}/pulls/${number} returns them at the ${provider} base URL.`,
+      });
     },
   );
 
@@ -364,7 +416,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       title: "List issues from a repository or an issue tracker",
       annotations: readOnlyAnnotations("List issues from a repository or an issue tracker", true),
       description:
-        "Lists issues of the simulated org: one repository's issues on GitHub or GitLab, or the whole tracker on Jira (its JQL search endpoint) or Linear (one GraphQL query for the first 50 issues), where repo is ignored. GitHub and GitLab return the first page at their default page size, and GitHub's list includes pull requests, as the real API does (those entries carry a pull_request field). state takes 'open', 'closed' or 'all'; when omitted GitHub and GitLab apply their own default, and Jira and Linear return the issues that are not done. Each entry carries the issue's number or key. This server has no single-issue tool; one issue is served by the provider's REST API at that provider's base URL, e.g. /repos/olympus-labs/parthenon/issues/{number} on GitHub. Read-only, no side effects. Returns {provider, path or transport, status, body} with the provider's own body. Bitbucket, Azure DevOps and the providers that are not issue trackers return an error saying where the same issues are served.",
+        "Lists issues of the simulated org: one repository's issues on GitHub or GitLab, or the whole tracker on Jira (its JQL search endpoint) or Linear (one GraphQL query for the first 50 issues), where repo is ignored. GitHub and GitLab return the first page at their default page size, and GitHub's list includes pull requests, as the real API does (those entries carry a pull_request field). state takes 'open', 'closed' or 'all'; when omitted GitHub and GitLab apply their own default, and Jira and Linear return the issues that are not done. By default each entry is complete, exactly as the REST path in the result returns it at that provider's base URL; a default GitHub list is about 100,000 characters (30 entries of about 3,500), GitLab's and Jira's about 30,000. With summary set to true each GitHub, GitLab and Jira entry is short, keeping the provider's own field names and values for its number (iid on GitLab) or key, title or summary, state or status, author, assignee, labels, timestamps, web URL and, on GitHub, the pull_request marker, which is enough to choose which issues to read next, and the result's summary field states the entry count. Linear's query selects only such fields, so summary changes nothing on Linear. This server has no single-issue tool; one issue is served by the provider's REST API at that provider's base URL, e.g. /repos/olympus-labs/parthenon/issues/{number} on GitHub. Read-only, no side effects. Returns {provider, path or transport, status, body}, plus summary when the result is summarised. Bitbucket, Azure DevOps and the providers that are not issue trackers return an error saying where the same issues are served." + defaultNote,
       inputSchema: {
         provider: providerArg.describe(
           "The provider to read issues from: 'github' or 'gitlab' (per repository), or 'jira' or 'linear' (across the whole tracker), e.g. 'jira'.",
@@ -374,9 +426,10 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
           .optional()
           .describe("The repository name without the organisation, e.g. 'parthenon', the flagship repo, which is used when omitted; ignored by 'jira' and 'linear'."),
         state: z.enum(["open", "closed", "all"]).optional().describe("The state filter, one of 'open', 'closed' or 'all', e.g. 'closed'; when omitted the provider's own default applies."),
+        summary: summaryArg("each GitHub, GitLab or Jira entry is shortened to the fields the tool description lists; Linear's answer is the same either way", byDefault),
       },
     },
-    async ({ provider, repo, state }) => {
+    async ({ provider, repo, state, summary }) => {
       const def = mcpProviderById[provider];
       // GraphQL-only trackers (Linear) answer with a query, not a path.
       if (def.issuesGraphql) {
@@ -388,7 +441,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       }
       // Trackers address issues without a repo (JQL/filters), git hosts per-repo.
       const base = def.projectPath ? projectPath(u, provider, repo ?? cfg.flagshipRepo) : "";
-      return passthrough(u, provider, def.issuesPath(base, state));
+      return listResult(u, provider, def.issuesPath(base, state), ISSUE_LIST_SHAPES[provider], wantsSummary(summary, cfg));
     },
   );
 
