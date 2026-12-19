@@ -26,7 +26,7 @@
 // grafana follows that, claiming none either ("/api/" is GitLab's too), and
 // datadog follows grafana and claims no dev-split prefix at all (its /api/v1
 // and /api/v2 paths collide with gitlab, zendesk and prometheus).
-export const PROVIDER_IDS = ["github", "slack", "sentry", "circleci", "zendesk", "gitlab", "bitbucket", "ado", "jira", "linear", "anthropic", "cursor", "devin", "openai", "chatgpt", "teams", "pagerduty", "salesforce", "hubspot", "buildkite", "statuspage", "antigravity", "prometheus", "grafana", "datadog"] as const;
+export const PROVIDER_IDS = ["github", "slack", "sentry", "circleci", "zendesk", "gitlab", "bitbucket", "ado", "jira", "linear", "anthropic", "cursor", "devin", "openai", "chatgpt", "teams", "pagerduty", "salesforce", "hubspot", "buildkite", "statuspage", "antigravity", "prometheus", "grafana", "datadog", "confluence"] as const;
 
 export type Provider = (typeof PROVIDER_IDS)[number];
 

@@ -103,6 +103,11 @@ const AGENT_RUN = "parity/agent-run-parity.test.ts";
  * a coverage-pointing 404 rather than an empty collection.
  */
 const CRM_CRM = "parity/crm-crm-parity.test.ts";
+/** The documents suite (the confluence provider, 2026-12-17): every page's
+ *  author and every person it mentions is the account id Jira serves for that
+ *  person, every issue key a page links resolves on Jira, and every pull
+ *  request it links resolves on the git host with the same number. */
+const DOCUMENTS = "parity/documents-parity.test.ts";
 /** The Salesforce serving wave's walk: one incident, from the pager to the
  *  support queue, across PagerDuty, Salesforce and the git host. */
 const CRM_WALK = "parity/crm-parity.test.ts";
@@ -116,6 +121,12 @@ const CRM_WALK = "parity/crm-parity.test.ts";
  */
 export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   github: [
+    {
+      statement:
+        "Every pull request a Confluence page links (a postmortem's fix, a design page's change) is a pull request this host serves with the same repository and number",
+      partners: ["confluence"],
+      guardedBy: DOCUMENTS,
+    },
     {
       statement:
         "The issue and the fix pull request a Datadog incident attaches as links are the ones this host serves at those numbers with those titles, and the Datadog DORA failure for the incident names the fix pull request's merge commit SHA",
@@ -260,6 +271,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ],
 
   jira: [
+    {
+      statement:
+        "Every user a Confluence page names (its author, a version's author, a commenter, a mention) is a user this host serves under the same accountId and display name, and every issue key a page links is an issue this host serves",
+      partners: ["confluence"],
+      guardedBy: DOCUMENTS,
+    },
     {
       statement:
         "The same issue key and summary, the same story-point estimate, the same changelog instants in the same order, and the same comment count and comment instants as Linear serves for that issue; per team, the board's sprint names and start/end dates equal Linear's cycle names and windows, and a sprint's issue keys equal that cycle's",
@@ -685,6 +702,20 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
   ],
 
+  confluence: [
+    {
+      statement:
+        "Every page author, version author, comment author and person a page mentions carries the Atlassian account id the Jira host serves for the same person",
+      partners: ["jira"],
+      guardedBy: DOCUMENTS,
+    },
+    {
+      statement:
+        "Every issue key a page links resolves on the Jira host, and every pull request it links resolves on the GitHub host with the same repository and number; a postmortem's incident issue is the one the incident filed",
+      partners: ["jira", "github"],
+      guardedBy: DOCUMENTS,
+    },
+  ],
   datadog: [
     {
       statement:

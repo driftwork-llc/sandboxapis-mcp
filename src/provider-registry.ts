@@ -23,15 +23,17 @@ import { PROVIDER_IDS, type Provider } from "./provider-ids.js";
  * `/providers` page renders one section per category, and an unlisted string
  * would silently create a section nobody designed.
  *
- * Five of the nine have no provider yet — they are the lanes the provider
+ * Some were named before they had a provider — they are the lanes the provider
  * expansion program opens (PROVIDER_EXPANSION.md §5, Track B: observability
- * first, then CI/CD, then CRM/support, infra, registry). Named now so the page
+ * first, then CI/CD, then CRM/support, infra, registry). Named early so the page
  * can show an empty category as a gap to be filled rather than pretend the
- * taxonomy stops at what shipped.
+ * taxonomy stops at what shipped. "docs & wiki" was added with Confluence on
+ * 2026-12-17.
  */
 export const PROVIDER_CATEGORIES = [
   "git host",
   "issue tracker",
+  "docs & wiki",
   "AI telemetry",
   "messaging",
   "CI/CD",
@@ -156,6 +158,13 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderRegistryEntry> = {
   // metric queries, events and Datadog incidents. `launched` is the day the
   // provider PR was written; the host serves once its DNS record lands.
   datadog: { displayName: "Datadog", category: "observability", launched: "2026-10-23", lifecycle: "live" },
+  // Confluence opens the "docs & wiki" lane (SPEC rev 11 addendum, the
+  // founder's ruling of 2026-12-17): the runbooks, design pages and postmortems
+  // the organization wrote about the work every other host shows. The host
+  // answers from the day this row lands; its pages need the hello-24 data set,
+  // which live rides since the 2026-12-19 cutover. Until then every path
+  // answered the generation-gap 404 that says so.
+  confluence: { displayName: "Confluence", category: "docs & wiki", launched: "2026-12-17", lifecycle: "live" },
 };
 
 /** URL-safe slug for a category — the `<h2 id>` anchor and the `?category=`
