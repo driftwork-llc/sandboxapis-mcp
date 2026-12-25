@@ -9,12 +9,17 @@
 //
 // `buildOrientResult` is what `orient` returns: the same provider ids, base
 // URLs, org map, entry points, access block and coverage pointer, with the
-// per-provider detail replaced by one shared sentence plus a short note where
-// a provider differs, and the pin list replaced by the pinning rule. The
-// detail it leaves out is one `get_snapshot` call away, per provider, and the
-// result's `detail` field says so. `orient-size.test.ts` holds the serialized
-// result to `ORIENT_RESULT_MAX_CHARS`.
-// decisions/2026-12-15-1230-orient-result-size.md.
+// per-provider detail replaced by one shared sentence, and the pin list
+// replaced by the pinning rule. Each provider is ONE COMPACT ENTRY, `{id,
+// baseUrl}`, filed under its category (`[{category, providers}]`, the catalog's
+// lanes, so a category is written once per lane, not once per provider): its note (where its paths or auth header differ), its
+// full client setup, its examples and its pins, or the fact that it has none,
+// are all one `get_snapshot` call away, and the result's `detail` field says
+// so. `orient-size.test.ts` holds the serialized result to
+// `ORIENT_RESULT_MAX_CHARS` WITH HEADROOM for 25 more providers, and proves
+// every fact this result leaves out is still served by a tool.
+// decisions/2026-12-15-1230-orient-result-size.md and
+// decisions/2026-12-22-*-orient-compact-providers.md.
 //
 // Composed entirely from the PUBLIC API, exactly as an agent would compose it.
 
@@ -23,6 +28,7 @@ import { readBudget, toAccess, type Access } from "./budget.js";
 import { computeEntryPoints, type EntryPoint, type RepoLite, type TeamLite } from "./entrypoints.js";
 import { MCP_PROVIDERS, mcpProviderById } from "./providers.js";
 import type { Provider } from "./provider-ids.js";
+import { PROVIDER_CATEGORIES, PROVIDER_REGISTRY, type ProviderCategory } from "./provider-registry.js";
 import type { McpUniverse } from "./universe.js";
 
 export interface Orientation {
@@ -187,18 +193,22 @@ export interface OrientResult {
   /** Unchanged from `Orientation.access`. */
   access: Access;
   universe: Orientation["universe"];
-  /** One sentence that holds for every provider below; `note` adds what differs. */
+  /** One sentence that holds for every provider below; a provider whose paths
+   *  or auth header differ says so in `get_snapshot`'s `live.note`. */
   clients: string;
-  providers: Array<{ id: Provider; baseUrl: string; note?: string }>;
+  /** Every provider, filed under its category in `PROVIDER_CATEGORIES` order
+   *  (empty lanes omitted), as one compact `{id, baseUrl}` entry in
+   *  `PROVIDER_IDS` order. Everything else about a provider is
+   *  `get_snapshot`'s: see `detail`. */
+  providers: Array<{ category: ProviderCategory; providers: Array<{ id: Provider; baseUrl: string }> }>;
   modes: {
     live: { description: string };
     snapshots: {
       description: string;
       howToPin: string;
-      /** How many pins are registered, across every provider. */
+      /** How many pins are registered, across every provider. Which provider
+       *  has none is `get_snapshot`'s answer (an error naming it, with `live`). */
       pinCount: number;
-      /** The providers with no registered pin: their live host is the one host. */
-      providersWithoutPins: Provider[];
     };
   };
   org: Orientation["org"];
@@ -214,7 +224,6 @@ const ORIENT_EXAMPLE_PROVIDERS: readonly Provider[] = ["github", "jira", "slack"
 
 /** Narrow the full orientation to the `orient` tool result. Pure: no requests. */
 export function toOrientResult(o: Orientation, cfg: McpConfig): OrientResult {
-  const pinned = new Set(cfg.snapshotPins.map((p) => p.provider));
   const flagship = o.org.repos[0]?.name ?? cfg.flagshipRepo;
   return {
     service: o.service,
@@ -222,29 +231,28 @@ export function toOrientResult(o: Orientation, cfg: McpConfig): OrientResult {
     access: o.access,
     universe: o.universe,
     clients:
-      "Each provider's baseUrl replaces the vendor's API host in the vendor's own client or in curl: paths, JSON bodies, headers, status codes and error bodies follow the vendor's API. Any credential value is accepted, so send a SandboxAPIs key or a made-up value and never a real vendor token. It goes in Authorization: Bearer unless the provider's note names another header.",
-    providers: o.providers.map(({ id, baseUrl }) => {
-      const note = mcpProviderById[id].orientNote;
-      return note === undefined ? { id, baseUrl } : { id, baseUrl, note };
-    }),
+      "Each provider's baseUrl replaces the vendor's API host in the vendor's own client or in curl; paths, bodies, headers, status codes and errors follow the vendor's API. Any credential value is accepted: send a SandboxAPIs key or a made-up value, never a real vendor token, as Authorization: Bearer unless get_snapshot's live.note for the provider names another header or a path prefix.",
+    providers: PROVIDER_CATEGORIES.map((category) => ({
+      category,
+      providers: o.providers.filter((p) => PROVIDER_REGISTRY[p.id].category === category).map(({ id, baseUrl }) => ({ id, baseUrl })),
+    })).filter((lane) => lane.providers.length > 0),
     modes: {
       live: o.modes.live,
       snapshots: {
         description: o.modes.snapshots.description,
         howToPin:
-          "A snapshot host, https://<pin>.snap.sandboxapis.dev, replaces a provider's baseUrl and serves one frozen generation of the data set. get_snapshot with a provider id returns its newest pin and lists the older ones; generations are different data sets, not the same data with more endpoints.",
+          "A snapshot host, https://<pin>.snap.sandboxapis.dev, replaces a provider's baseUrl and serves one frozen generation of the data set; get_snapshot with a provider id lists its pins, newest first. Generations are different data sets, not the same data with more endpoints.",
         pinCount: o.modes.snapshots.available.length,
-        providersWithoutPins: o.providers.map((p) => p.id).filter((id) => !pinned.has(id)),
       },
     },
     org: o.org,
     entryPoints: o.entryPoints,
     coverage: o.coverage,
     detail:
-      "get_snapshot with a provider id returns that provider's full client setup (client options, auth, what is served, generation notes), its example requests and its snapshot hosts.",
+      "get_snapshot with a provider id returns its note (a path prefix or auth header that differs), full client setup, example requests and snapshot hosts, or an error naming a provider with no pin.",
     nextSteps: [
       ...ORIENT_EXAMPLE_PROVIDERS.map((id) => mcpProviderById[id].nextSteps(cfg.providers[id].baseUrl, o.org.login, flagship)[0]!),
-      "The query tools (list_repositories, get_pull_request, search_commits_by_author and the rest) return what the REST APIs return, with provider-form ids.",
+      "The query tools (list_repositories, get_pull_request, …) return what the REST APIs return, with provider-form ids.",
       "check_budget costs nothing against the budget and returns the requests left this hour.",
     ],
   };

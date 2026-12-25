@@ -38,6 +38,7 @@ export const PROVIDER_CATEGORIES = [
   "messaging",
   "CI/CD",
   "observability",
+  "security",
   "CRM/support",
   "infra",
   "registry",
@@ -165,6 +166,42 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderRegistryEntry> = {
   // which live rides since the 2026-12-19 cutover. Until then every path
   // answered the generation-gap 404 that says so.
   confluence: { displayName: "Confluence", category: "docs & wiki", launched: "2026-12-17", lifecycle: "live" },
+  argocd: { displayName: "Argo CD", category: "CI/CD", launched: "2026-12-22", lifecycle: "live" },
+  // Snyk opens the "security" lane (B3.1): the organization, the repository
+  // Snyk imported, its lockfile and Snyk Code projects, and the issues found in
+  // them, read off the hello-27 finding canon GitHub's alerts serve too. Live
+  // rides hello-27 since its cutover; an older data set answers every path with
+  // the generation-gap 404 that says so. The host serves once its DNS record lands.
+  snyk: { displayName: "Snyk", category: "security", launched: "2026-12-22", lifecycle: "live" },
+  npm: { displayName: "npm", category: "registry", launched: "2026-12-22", lifecycle: "live" },
+  // SonarQube joins Snyk in the "security" lane (B3.2): one project per
+  // repository, an analysis per push, its measures, issues and "Sonar way"
+  // gate, read off the hello-28 code-quality canon, which live has carried since
+  // the hello-28 cutover; an older data set answers every project path with
+  // the generation-gap 404 that says so.
+  sonarqube: { displayName: "SonarQube", category: "security", launched: "2026-12-22", lifecycle: "live" },
+  nexus: { displayName: "Nexus Repository", category: "registry", launched: "2026-12-22", lifecycle: "live" },
+  // PyPI and the OCI registry (B6.2, B6.3) read the hello-29 Python package
+  // and image canon, which live has carried since the hello-29 cutover; an
+  // older data set answers every package and image path with the
+  // generation-gap 404 that says so.
+  pypi: { displayName: "PyPI", category: "registry", launched: "2026-12-22", lifecycle: "live" },
+  oci: { displayName: "OCI Distribution", category: "registry", launched: "2026-12-22", lifecycle: "live" },
+  // Cloudflare opens the "infra" lane (B5.3): one account, one zone (the
+  // theme's domain) and an A record per deployed workload, its content the
+  // cluster's load-balancer IP for that workload.
+  cloudflare: { displayName: "Cloudflare", category: "infra", launched: "2026-12-22", lifecycle: "live" },
+  // Kubernetes (B5.1a, 2026-12-22): one cluster, the `in-cluster` Argo CD
+  // already names. Nodes are canon's hosts (hello-22); workloads (B5.1b) read
+  // the hello-30 cluster canon, live since the hello-30 cutover and carried by
+  // hello-31.
+  kubernetes: { displayName: "Kubernetes", category: "infra", launched: "2026-12-22", lifecycle: "live" },
+  // Terraform Cloud (HCP Terraform), B5.2: one organization, a CLI/API-driven
+  // workspace per <repo>-<environment>, a run per deployment and a state
+  // version per completed apply, over hello-30 cluster canon (live since the
+  // hello-30 cutover and carried by hello-31).
+  tfc: { displayName: "Terraform Cloud", category: "infra", launched: "2026-12-22", lifecycle: "live" },
+  vault: { displayName: "Vault", category: "infra", launched: "2026-12-22", lifecycle: "live" },
 };
 
 /** URL-safe slug for a category — the `<h2 id>` anchor and the `?category=`

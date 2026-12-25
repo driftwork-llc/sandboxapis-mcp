@@ -40,7 +40,7 @@ export interface SnapshotPin {
    *
    *  Generation 12 (hello-20) is the NEWEST, and the one the LIVE hosts rolled
    *  from 2026-09-14 until the 2026-10-22 hello-21 cutover; live has been
-   *  ahead of it since (hello-24 from the 2026-12-19 cutover), and no
+   *  ahead of it since (hello-31 from the 2026-12-23 cutover), and no
    *  generation 13 is minted.
    *  It skips four template versions rather than one, because four cutovers ran
    *  while no generation was being minted, and it carries all four: hello-17's
@@ -215,6 +215,17 @@ export const DEFAULT_CONFIG: McpConfig = {
     // LIVE ONLY: no snapshot pin is registered for this provider.
     datadog: { baseUrl: "https://api.dd.sandboxapis.dev" },
     confluence: { baseUrl: "https://confluence.sandboxapis.dev" },
+    argocd: { baseUrl: "https://argocd.sandboxapis.dev" },
+    snyk: { baseUrl: "https://snyk.sandboxapis.dev" },
+    npm: { baseUrl: "https://npm.sandboxapis.dev" },
+    sonarqube: { baseUrl: "https://sonar.sandboxapis.dev" },
+    nexus: { baseUrl: "https://nexus.sandboxapis.dev" },
+    pypi: { baseUrl: "https://pypi.sandboxapis.dev" },
+    oci: { baseUrl: "https://oci.sandboxapis.dev" },
+    cloudflare: { baseUrl: "https://cf.sandboxapis.dev" },
+    kubernetes: { baseUrl: "https://k8s.sandboxapis.dev" },
+    tfc: { baseUrl: "https://tfc.sandboxapis.dev" },
+    vault: { baseUrl: "https://vault.sandboxapis.dev" },
   },
   snapshotHostTemplate: "https://{pin}.snap.sandboxapis.dev",
   // MIRRORS defaultSnapshots() in packages/compiler/src/snapshot.ts — the

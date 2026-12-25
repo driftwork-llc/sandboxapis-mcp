@@ -242,13 +242,14 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
         // requests and snapshot hosts) is not in this result: it is
         // `get_snapshot`'s, one provider at a time, and the result's `detail`
         // field says so. decisions/2026-12-15-1230-orient-result-size.md.
-        "Returns the orientation for this server in one read-only call with no arguments: the universe/theme, every provider id with its base URL and a short note where its paths or auth header differ, live-vs-snapshot modes and how to pin, the org and its teams/repos, notable entry points (each with a ready-to-run REST path), where the coverage manifest lives, and this server's access block: whether a key is set and how many requests are left this hour. Each provider's full client setup, example requests and snapshot hosts are returned by get_snapshot. " +
-        // SCRATCH WRITES, phase 1: the REST surface accepts them and this server
+        "Returns the orientation for this server in one read-only call with no arguments: the universe/theme, every provider id with its base URL and category, live-vs-snapshot modes and how to pin, the org and its teams/repos, notable entry points (each with a ready-to-run REST path), where the coverage manifest lives, and this server's access block: whether a key is set and how many requests are left this hour. Each provider's note (where its paths or auth header differ), full client setup, example requests and snapshot hosts are returned by get_snapshot. " +
+        // SCRATCH WRITES, phases 1 to 3: the provider hosts accept them (REST on
+        // GitHub, Jira and Slack; three GraphQL mutations on Linear) and this server
         // does not. Stated in `orient`'s description because a reader that
         // learns of the capability from the docs and finds no tool for it would
         // otherwise take the tool list for stale. When `list_issues` learns to
         // merge and `create_issue` appears, this sentence is what changes.
-        "Writes: this server is read-only, including for a scratch-enabled key. The scratch layer (a per-key, 24-hour overlay: GitHub issues, issue comments and pull request conversation comments, Jira comments and transitions, and Slack messages into existing channels) is a REST feature served at the GitHub, Jira and Slack base URLs to a request that carries a scratch-enabled key; the tools on this server answer from the shared data set alone. " +
+        "Writes: this server is read-only, including for a scratch-enabled key. The scratch layer (a per-key, 24-hour overlay: GitHub issues, issue comments and pull request conversation comments, Jira comments and transitions, Slack messages into existing channels, and the Linear issueCreate, issueUpdate and commentCreate mutations) is served at the GitHub, Jira, Slack and Linear base URLs to a request that carries a scratch-enabled key; the tools on this server answer from the shared data set alone. " +
         // AUTH FAILURE ON REQUEST (decisions/2026-12-14-2048-auth-failure-opt-in.md).
         "Auth: an unrecognised token is served as anonymous. The reserved tokens sandboxapis-invalid-token and sandboxapis-revoked-token, sent in the auth header to the GitHub, GitLab, Jira, Slack or Sentry base URL, are answered with that vendor's own auth refusal.",
       inputSchema: {},
@@ -552,7 +553,7 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       title: "Get a provider's setup and pinned snapshot hostname",
       annotations: readOnlyAnnotations("Get a provider's setup and pinned snapshot hostname", false),
       description:
-        "Returns, for one provider, the pinned, reproducible hostname: a base URL that serves one frozen data set in place of the live host, for drift-free CI, with the older generations listed beside it. A snapshot regenerates byte-identically on every request. The result also carries live: the provider's live base URL, its full client setup (client options, auth, what is served, generation notes) and example requests. A provider with no registered pin returns an error that still carries live.",
+        "Returns, for one provider, the pinned, reproducible hostname: a base URL that serves one frozen data set in place of the live host, for drift-free CI, with the older generations listed beside it. A snapshot regenerates byte-identically on every request. The result also carries live: the provider's live base URL, a note where its path prefix or auth header differs from orient's shared rule, its full client setup (client options, auth, what is served, generation notes) and example requests. A provider with no registered pin returns an error that still carries live.",
       inputSchema: {
         provider: providerArg.describe("The provider to pin, a provider id, e.g. 'github'; the newest frozen generation for it is returned, with any older ones listed beside it."),
       },
@@ -566,8 +567,13 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       // compiled into this package like the pin list, so the call stays offline.
       const def = mcpProviderById[provider];
       const liveBaseUrl = cfg.providers[provider].baseUrl;
+      // `note` is the one line `orient` used to print beside the base URL:
+      // only what differs from orient's shared `clients` sentence (a path
+      // prefix, an auth header other than Bearer). Present only where
+      // something differs (decisions/2026-12-22-*-orient-compact-providers.md).
       const live = {
         baseUrl: liveBaseUrl,
+        ...(def.orientNote !== undefined ? { note: def.orientNote } : {}),
         howTo: def.howTo(liveBaseUrl),
         examples: def.nextSteps(liveBaseUrl, cfg.orgLogin, cfg.flagshipRepo),
       };

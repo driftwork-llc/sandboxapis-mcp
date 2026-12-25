@@ -52,7 +52,10 @@ export interface ParityClaim {
 const BRANCH = "parity/branch-parity.test.ts";
 const COMMIT_DETAIL = "parity/commit-detail-parity.test.ts";
 const MILESTONE = "parity/milestone-parity.test.ts";
-const ORG_MEMBER = "parity/org-member-parity.test.ts";
+/** One organization, one creation instant, and (A3) one canonical membership
+ *  holding the same role on every host that prints a roster: org scope on
+ *  eight hosts, team scope on six. */
+const MEMBERSHIP = "parity/membership-parity.test.ts";
 const TRACKER = "parity/tracker-parity.test.ts";
 const MESSAGING = "parity/messaging-parity.test.ts";
 const M3 = "parity/m3-parity.test.ts";
@@ -111,6 +114,19 @@ const DOCUMENTS = "parity/documents-parity.test.ts";
 /** The Salesforce serving wave's walk: one incident, from the pager to the
  *  support queue, across PagerDuty, Salesforce and the git host. */
 const CRM_WALK = "parity/crm-parity.test.ts";
+/** The security-finding suite (B3.1; B3.3 adds SonarQube): one provider-neutral
+ *  finding read as a GitHub alert and as a Snyk issue. */
+const FINDING = "parity/finding-parity.test.ts";
+const PACKAGE = "parity/package-parity.test.ts";
+const CLUSTER = "parity/cluster-parity.test.ts";
+/** The B5 infrastructure suite (B5.3 first): the one cluster, read as DNS,
+ *  as Argo CD Applications and as GitHub deployments. */
+const INFRA = "parity/infra-parity.test.ts";
+/** The B5.5 deployment suite: one canonical deployment resolved across the
+ *  CI hosts (GitHub, GitLab, CircleCI, Datadog DORA, Terraform Cloud) and the
+ *  cluster hosts (Argo CD, Kubernetes, oci., Cloudflare, Vault). */
+const DEPLOY = "parity/deploy-parity.test.ts";
+
 
 /**
  * Every provider's cross-provider claims.
@@ -121,6 +137,53 @@ const CRM_WALK = "parity/crm-parity.test.ts";
  */
 export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   github: [
+    {
+      statement:
+        "The newest deployment in each state and environment is a GitLab deployment with the same commit, ref, status and instants to the second, and a Terraform Cloud run carrying that commit, created at the same second",
+      partners: ["gitlab", "tfc"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement: "Every pull request that fixed a leaked password merged at the instant Vault records a db_password rotation for each workload of the component it fixed",
+      partners: ["vault"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "The first deployment of each service to each environment is the creation instant of that workload's Cloudflare DNS record",
+      partners: ["cloudflare"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every container package version this organization's packages API lists is a tag the OCI replica serves for the same image path, under the same image-index digest",
+      partners: ["oci"],
+      guardedBy: PACKAGE,
+    },
+    {
+      statement:
+        "Every code-scanning, secret-scanning and Dependabot alert here is an issue in the Snyk replica with the same location, commit SHA, advisory and state, and every Snyk issue is one of these alerts",
+      partners: ["snyk"],
+      guardedBy: FINDING,
+    },
+    {
+      statement:
+        "Every code-scanning alert on a line SonarQube's rules also flag is one SonarQube issue at the same file and line, introduced by the same commit SHA, and fixed, dismissed or open in step with it",
+      partners: ["sonarqube"],
+      guardedBy: FINDING,
+    },
+    {
+      statement:
+        "Every sync in the Argo CD replica's history is a successful deployment this host serves with the same SHA, ref, creator and start and finish instants, and a Synced Application's revision is the newest of them",
+      partners: ["argocd"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every organization member's `/orgs/{org}/memberships/{username}` role and every team member's `/orgs/{org}/teams/{team_slug}/memberships/{username}` role is the same canonical role the other hosts print in their own words (an `admin` here is an Owner on GitLab's organization, an `owner` on the Bitbucket workspace, a Grafana `Admin`; a team `maintainer` is an Azure DevOps team admin and a Jira project `Maintainers` actor), and a pending team membership is `pending` here and absent from every other host's team roster",
+      partners: ["gitlab",  "bitbucket",  "buildkite",  "grafana",  "jira",  "datadog",  "openai",  "ado"],
+      guardedBy: MEMBERSHIP,
+    },
     {
       statement:
         "Every pull request a Confluence page links (a postmortem's fix, a design page's change) is a pull request this host serves with the same repository and number",
@@ -161,7 +224,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
       statement:
         "The organisation was created at ONE instant: `/orgs/{org}`, GitLab's group, Linear's `organization.createdAt` and the Zendesk account's own locale records all return it, and every Linear team carries the same one",
       partners: ["gitlab", "linear", "zendesk"],
-      guardedBy: ORG_MEMBER,
+      guardedBy: MEMBERSHIP,
     },
     {
       statement:
@@ -198,6 +261,42 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   gitlab: [
     {
       statement:
+        "The newest GitHub deployment in each state and environment is a deployment here with the same commit, ref and instants to the second, whose status is the same row of one status table as GitHub's state and the Terraform Cloud run's status",
+      partners: ["github", "tfc"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every npm package this host's project-level npm registry serves is the npm replica's package and the Nexus replica's hosted npm package: the same versions, dist-tags, sha512 integrity and sha1 shasum, and the same tarball bytes",
+      partners: ["npm", "nexus"],
+      guardedBy: PACKAGE,
+    },
+    {
+      statement:
+        "Every tag this host's project container registry lists is a tag the OCI replica serves under the same image-index digest",
+      partners: ["oci"],
+      guardedBy: PACKAGE,
+    },
+    {
+      statement:
+        "Every PyPI distribution file this host's project-level PyPI registry lists for parthenon-client is a file the PyPI replica serves: the same file names, the same sha256 in each URL's #sha256 fragment and path, and byte-identical wheel and sdist downloads",
+      partners: ["pypi"],
+      guardedBy: PACKAGE,
+    },
+    {
+      statement:
+        "The revision the Argo CD replica reports as synced is a commit this host serves under the same SHA",
+      partners: ["argocd"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Each organization user's `access_level` (`owner` or `default`) is the same canonical org role GitHub prints as `admin`/`member`, Bitbucket as the workspace `permission`, Buildkite, Grafana, Jira, Datadog and OpenAI in theirs, for the same set of people, and an invitation nobody accepted is a member on none of them",
+      partners: ["github",  "bitbucket",  "buildkite",  "grafana",  "jira",  "datadog",  "openai"],
+      guardedBy: MEMBERSHIP,
+    },
+    {
+      statement:
         "Every merge request's `source_branch` (and GraphQL `sourceBranch`) is the same string GitHub serves as `head.ref`, Bitbucket as `source.branch.name` and Azure DevOps as `refs/heads/…`, and it resolves as a real branch",
       partners: ["github", "bitbucket", "ado"],
       guardedBy: BRANCH,
@@ -212,7 +311,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
       statement:
         "The group's `created_at` is the same instant GitHub's `/orgs/{org}`, Linear's `organization.createdAt` and the Zendesk account's locale records return; every group member's `created_at` is that member's first-seen instant, and never later than a pull request or issue GitHub renders them as authoring",
       partners: ["github", "linear", "zendesk"],
-      guardedBy: ORG_MEMBER,
+      guardedBy: MEMBERSHIP,
     },
     {
       statement:
@@ -223,6 +322,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ],
 
   bitbucket: [
+    {
+      statement:
+        "The workspace `permission` (`owner` or `member`) each member holds is the same canonical org role GitHub, GitLab, Buildkite, Grafana, Jira, Datadog and OpenAI print in their own vocabularies, for the same set of people",
+      partners: ["github",  "gitlab",  "buildkite",  "grafana",  "jira",  "datadog",  "openai"],
+      guardedBy: MEMBERSHIP,
+    },
     {
       statement:
         "Every pull request's `source.branch.name` is the same string GitHub serves as `head.ref`, GitLab as `source_branch` and Azure DevOps as `refs/heads/…`",
@@ -252,6 +357,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ado: [
     {
       statement:
+        "A team member's `isTeamAdmin` is true exactly when GitHub's team membership says `maintainer`, Buildkite's team member `role` says `maintainer`, Grafana's team member `permission` is Admin and Jira lists them among that project's `Maintainers`, and a pending team membership is a member on none of these hosts",
+      partners: ["github",  "buildkite",  "grafana",  "jira",  "openai"],
+      guardedBy: MEMBERSHIP,
+    },
+    {
+      statement:
         "Every pull request's `sourceRefName` is `refs/heads/` plus the exact branch name GitHub serves as `head.ref`, GitLab as `source_branch` and Bitbucket as `source.branch.name`",
       partners: ["github", "gitlab", "bitbucket"],
       guardedBy: BRANCH,
@@ -271,6 +382,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ],
 
   jira: [
+    {
+      statement:
+        "The actors of each global role and of each project's roles (`Owners`, `Administrators`, `Maintainers`, `Developers`, `Users`) are the people the other hosts print with the same canonical role: GitHub's org `admin` is an `Administrators` actor here, a GitHub team `maintainer` is a `Maintainers` actor in that team's project and an Azure DevOps team admin",
+      partners: ["github",  "gitlab",  "bitbucket",  "buildkite",  "grafana",  "datadog",  "openai",  "ado"],
+      guardedBy: MEMBERSHIP,
+    },
     {
       statement:
         "Every user a Confluence page names (its author, a version's author, a commenter, a mention) is a user this host serves under the same accountId and display name, and every issue key a page links is an issue this host serves",
@@ -326,7 +443,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
       statement:
         "`organization.createdAt`, and every team's `createdAt`, is the same instant GitHub's `/orgs/{org}`, GitLab's group and the Zendesk account's locale records return",
       partners: ["github", "gitlab", "zendesk"],
-      guardedBy: ORG_MEMBER,
+      guardedBy: MEMBERSHIP,
     },
     {
       statement:
@@ -431,6 +548,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   openai: [
     {
       statement:
+        "An organization user's `role` (`owner`/`reader`) and a project user's `role` (`owner`/`member`) are the same canonical org and team roles every other roster host prints for the same person; the people listed are this vendor's seat holders and the roles are theirs, not a seat-order heuristic",
+      partners: ["github",  "gitlab",  "bitbucket",  "buildkite",  "grafana",  "jira",  "datadog",  "ado"],
+      guardedBy: MEMBERSHIP,
+    },
+    {
+      statement:
         "This surface and the Codex Analytics surface serve ONE cohort: the set of `actor.user_id` in Codex usage equals the set of `/v1/organization/users` ids, the emails match per id, and the two hosts' uncached-input and output token totals are equal",
       partners: ["chatgpt"],
       guardedBy: M3,
@@ -500,7 +623,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
       statement:
         "The support account's own creation instant (the `created_at` on every locale this host serves) is the same instant GitHub's `/orgs/{org}`, GitLab's `/groups/{id}` and Linear's `Organization.createdAt` print, to the second",
       partners: ["github", "gitlab", "linear"],
-      guardedBy: ORG_MEMBER,
+      guardedBy: MEMBERSHIP,
     },
     {
       statement:
@@ -517,6 +640,18 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ],
 
   circleci: [
+    {
+      statement:
+        "The newest GitHub deployment in each state and environment is one deploy version here: named by its release tag in production and its 7-character SHA in staging, finished at the same second, and live exactly when it is the newest success",
+      partners: ["github"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every GitHub Actions run on a revision the Argo CD replica deployed has a pipeline here whose `vcs.revision` is that same SHA",
+      partners: ["argocd", "github"],
+      guardedBy: DEPLOY,
+    },
     {
       statement:
         "A pipeline's `vcs.revision` is the 40-character SHA of a commit GitHub really serves, and the GitHub Actions run and the Bitbucket pipeline on that same SHA carry the same job names with the same verdicts",
@@ -538,6 +673,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   ],
 
   buildkite: [
+    {
+      statement:
+        "An organization member's `role` (`admin`/`member`) and a team member's `role` (`maintainer`/`member`) are the same canonical roles the GitHub org and team memberships, GitLab, Bitbucket, Grafana, Jira, Datadog, OpenAI and Azure DevOps print, and a team's roster is exactly its active members on every one of those hosts",
+      partners: ["github",  "gitlab",  "bitbucket",  "grafana",  "jira",  "datadog",  "openai",  "ado"],
+      guardedBy: MEMBERSHIP,
+    },
     {
       statement:
         "A build here is the same CI run Bitbucket serves as a pipeline and Azure DevOps serves as a build: the same build number, and the same 40-character `commit` SHA, which is a commit the git hosts really have",
@@ -690,6 +831,12 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
   grafana: [
     {
       statement:
+        "An org user's `role` (`Admin`/`Editor`/`Viewer`) and a team member's `permission` (4 for a team admin) are the same canonical roles GitHub, GitLab, Bitbucket, Buildkite, Jira, Datadog, OpenAI and Azure DevOps print for the same people",
+      partners: ["github",  "gitlab",  "bitbucket",  "buildkite",  "jira",  "datadog",  "openai",  "ado"],
+      guardedBy: MEMBERSHIP,
+    },
+    {
+      statement:
         "The dashboard for the incident's service charts the Prometheus host's own series through its datasource, sample for sample, and the alert rule watching that series is linked to the panel that charts it",
       partners: ["prometheus"],
       guardedBy: INCIDENT,
@@ -717,6 +864,30 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
   ],
   datadog: [
+    {
+      statement:
+        "A DORA deployment exists for the newest GitHub deployment in each state and environment exactly when it is a production success: one per service Argo CD synced, with the same commit, release tag and start and finish seconds",
+      partners: ["github", "argocd"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every Kubernetes pod is scheduled on a node this replica lists as a host",
+      partners: ["kubernetes"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every host this replica lists is a Node of the Kubernetes replica's cluster under the same name, with the same CPU count and platform, and every Node is one of these hosts",
+      partners: ["kubernetes"],
+      guardedBy: CLUSTER,
+    },
+    {
+      statement:
+        "A user's v1 `access_role` (`adm`/`st`/`ro`) is the same canonical org role GitHub, GitLab, Bitbucket, Buildkite, Grafana, Jira and OpenAI print for the same person",
+      partners: ["github",  "gitlab",  "bitbucket",  "buildkite",  "grafana",  "jira",  "openai"],
+      guardedBy: MEMBERSHIP,
+    },
     {
       statement:
         "The monitor over the incident's series fired at the instant PagerDuty's incident opened: its triggered event's `date_happened` is the canon alert's fire time, the incident's `declared` is PagerDuty's `created_at`, and the incident commander is the same person on both hosts",
@@ -755,6 +926,213 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
         "A trigger's `time_zone` is the IANA zone Slack's user profile gives the trigger's owner, and an environment's file listing is the GitHub tree at the commit the run worked on",
       partners: ["slack", "github"],
       guardedBy: AGENT_RUN,
+    },
+  ],
+  argocd: [
+    {
+      statement:
+        "The newest GitHub deployment in each state and environment started a sync of its ref and commit at its creation second on every Application it shipped, and those Applications are the services Datadog DORA records for a production success",
+      partners: ["github", "datadog"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Each Application's sync history is the applied Terraform Cloud runs of its workspace that rolled it out, newest commit first, and its health maps the newest run's status",
+      partners: ["tfc"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "On the hello-30 cluster, every Application is a Deployment of the Kubernetes replica whose conditions agree with its health (a queued newest deployment, which Kubernetes has not applied, is the one ruled exception)",
+      partners: ["kubernetes"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every Application's destination namespace is a Namespace of the Kubernetes replica's cluster, created no later than the Application's first sync, and Argo CD's own argocd namespace is one too",
+      partners: ["kubernetes"],
+      guardedBy: CLUSTER,
+    },
+    {
+      statement:
+        "Every Application has exactly one Cloudflare A record, named after its service and environment, created at the Application's creation",
+      partners: ["cloudflare"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement: "Every Application has exactly one Vault secret at secret/<service>/<environment>",
+      partners: ["vault"],
+      guardedBy: INFRA,
+    },
+    {
+      statement: "Each Vault secret's version 1 was written at its Application's creation",
+      partners: ["vault"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "The revision an Application reports as Synced is the newest successful GitHub deployment of its service to its environment, and every sync in its history is a GitHub deployment with the same SHA, ref, creator and finish instant",
+      partners: ["github"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "An Application's source repoURL is the GitHub replica's own repository, and its synced revision is a commit both GitHub and GitLab serve under the same SHA",
+      partners: ["github", "gitlab"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every GitHub Actions run on a revision an Application deployed has a CircleCI pipeline on that same SHA",
+      partners: ["github", "circleci"],
+      guardedBy: DEPLOY,
+    },
+  ],
+  snyk: [
+    {
+      statement:
+        "Every Snyk issue is a GitHub code-scanning, secret-scanning or Dependabot alert on the same repository, with the same file, line and commit SHA (or the same GHSA advisory and package), the same severity and the same open, fixed or ignored state",
+      partners: ["github"],
+      guardedBy: FINDING,
+    },
+    {
+      statement: "The repository Snyk monitors as a target is the GitHub replica's own repository, at the URL that host serves it from",
+      partners: ["github"],
+      guardedBy: FINDING,
+    },
+    {
+      statement: "A Snyk code issue on a line SonarQube's rules also flag is that SonarQube issue: the same file, the same introducing commit SHA and the same resolved, ignored or open state",
+      partners: ["sonarqube"],
+      guardedBy: FINDING,
+    },
+  ],
+  npm: [
+    {
+      statement:
+        "Every package version this registry serves is a version GitLab's project-level npm registry and the Nexus replica's hosted npm repository serve, with the same dist-tags, sha512 integrity and sha1 shasum and byte-identical tarballs, and each version's tarball holds the package.json the release's commit set in the repository",
+      partners: ["gitlab", "nexus"],
+      guardedBy: PACKAGE,
+    },
+  ],
+  oci: [
+    {
+      statement:
+        "The newest deployment in each state and environment runs the image index this registry serves for its tag (the release tag in production, sha-<7> in staging, as the Terraform Cloud run names it), and that index's layer is the repository tree GitHub serves at the deployed commit, blob for blob",
+      partners: ["kubernetes", "github", "tfc"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every application image a Kubernetes pod runs is pinned by the digest of an image index this registry serves",
+      partners: ["kubernetes"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every image this registry serves is a container tag GitHub's organization container packages and GitLab's project container registry list for the same path: the same tag names and the same image-index digest, and the index, both platform manifests, both configs and the shared layer this host serves hash to the stored digests",
+      partners: ["github", "gitlab"],
+      guardedBy: PACKAGE,
+    },
+  ],
+  pypi: [
+    {
+      statement:
+        "Every wheel and sdist this index serves is a file GitLab's project-level PyPI registry lists for the same project and version, with the same name, sha256 and bytes, and each file's METADATA/PKG-INFO carries the version the release's commit set in packages/parthenon-client/pyproject.toml",
+      partners: ["gitlab"],
+      guardedBy: PACKAGE,
+    },
+  ],
+  nexus: [
+    {
+      statement:
+        "Every component in this host's hosted npm repository is a version the npm replica and GitLab's project-level npm registry serve: the same versions and latest dist-tag, asset sha1 checksums equal to their shasum, and byte-identical tarballs at the npm format endpoint and at each asset's downloadUrl",
+      partners: ["npm", "gitlab"],
+      guardedBy: PACKAGE,
+    },
+  ],
+  sonarqube: [
+    {
+      statement:
+        "Every SonarQube issue is a GitHub code-scanning alert and a Snyk code issue on the same file and line, whose line SonarQube blames on the same commit SHA Snyk names, and it is CLOSED when GitHub's alert is fixed, RESOLVED when the alert is dismissed (the same person and instant) and OPEN otherwise",
+      partners: ["github", "snyk"],
+      guardedBy: FINDING,
+    },
+    {
+      statement: "The file a SonarQube issue sits in is the file GitHub's contents API serves at the analysed commit, line for line",
+      partners: ["github"],
+      guardedBy: FINDING,
+    },
+  ],
+  cloudflare: [
+    {
+      statement:
+        "Every A record's content is the load-balancer ingress IP of the Kubernetes replica's Service for the same workload",
+      partners: ["kubernetes"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "The zone holds exactly one A record per Argo CD Application, named after its service and environment, and each record's created_on is that Application's creation, a GitHub deployment of its repository to the same environment",
+      partners: ["argocd", "github"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement: "Every A record is a cloudflare_dns_record in the current Terraform Cloud state of its repository's workspace for that environment, and no state names a record the zone lacks",
+      partners: ["tfc"],
+      guardedBy: DEPLOY,
+    },
+  ],
+  kubernetes: [
+    {
+      statement:
+        "On the hello-30 cluster, every Deployment is an Argo CD Application whose health its conditions agree with, production runs one Ready pod per host on nodes the Datadog replica lists, every Service's load-balancer IP is its Cloudflare A record, and every pod's application image is an image index the OCI registry serves by that digest",
+      partners: ["argocd", "datadog", "cloudflare", "oci"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "Every Node is a host the Datadog replica lists under the same name, with the same CPU count and platform, and every Datadog host is a Node",
+      partners: ["datadog"],
+      guardedBy: CLUSTER,
+    },
+    {
+      statement:
+        "Every namespace an Argo CD Application deploys into is a Namespace created no later than the Application's first sync, and Argo CD's own argocd namespace is a Namespace",
+      partners: ["argocd"],
+      guardedBy: CLUSTER,
+    },
+  ],
+  tfc: [
+    {
+      statement:
+        "For the newest deployment in each state and environment, a run's commit_sha is the commit GitHub and GitLab serve for it, created at the same second, its status is the same row of one status table as theirs, and its image_tag is the tag whose oci. image index that deployment's ReplicaSet mounts",
+      partners: ["github", "gitlab", "oci"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "One workspace per repository and environment, one run per deployment that reached the cluster: each run's commit_sha variable is its deployment's commit and its status maps the deployment's outcome, so a workspace's applied runs are exactly the matching Argo CD Application's sync history",
+      partners: ["argocd"],
+      guardedBy: DEPLOY,
+    },
+    {
+      statement:
+        "A workspace's current state lists exactly one kubernetes_deployment_v1, kubernetes_service_v1, cloudflare_dns_record and vault_kv_secret_v2 per workload it has applied, and those workloads are the Argo CD Applications and the Cloudflare A records of that repository and environment",
+      partners: ["argocd", "cloudflare"],
+      guardedBy: DEPLOY,
+    },
+  ],
+  vault: [
+    {
+      statement: "Every Argo CD Application has exactly one secret at secret/<service>/<environment>",
+      partners: ["argocd"],
+      guardedBy: INFRA,
+    },
+    {
+      statement:
+        "Each secret's version 1 was written at its Argo CD Application's creation, and every later version is a db_password rotation at the merge of a GitHub pull request that fixed a leaked password in that service's component",
+      partners: ["argocd", "github"],
+      guardedBy: DEPLOY,
     },
   ],
 };
