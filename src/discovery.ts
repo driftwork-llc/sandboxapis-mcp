@@ -241,7 +241,7 @@ export function toOrientResult(o: Orientation, cfg: McpConfig): OrientResult {
       snapshots: {
         description: o.modes.snapshots.description,
         howToPin:
-          "A snapshot host, https://<pin>.snap.sandboxapis.dev, replaces a provider's baseUrl and serves one frozen generation of the data set; get_snapshot with a provider id lists its pins, newest first. Generations are different data sets, not the same data with more endpoints.",
+          "A snapshot host, https://<pin>.snap.sandboxapis.dev, replaces a provider's baseUrl and serves one pinned generation of the data set; get_snapshot with a provider id lists its pins, newest first. Generations are different data sets, not the same data with more endpoints.",
         pinCount: o.modes.snapshots.available.length,
       },
     },

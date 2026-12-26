@@ -56,7 +56,7 @@ export {
 export { PROVIDER_PARITY, parityClaims, type ParityClaim } from "./provider-parity.js";
 // The one literal this thin client cannot derive (no artifact in reach); the
 // conformance suite pins it to the renderer's derivation.
-export { CODEX_WORKSPACE } from "./providers.js";
+export { CODEX_WORKSPACE, ANTHROPIC_CLAUDE_CODE_EXAMPLE } from "./providers.js";
 // The provider defs themselves serve two callers: the web build reads each
 // provider's exampleCurl for the catalog instead of retyping thirteen curl
 // lines, and the fleet-wide registration check

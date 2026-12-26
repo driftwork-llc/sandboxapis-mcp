@@ -47,6 +47,22 @@ describe("starter prompts", () => {
     }
   });
 
+  // Followed with no arguments, the pull-request question returns about 226,000
+  // characters on the live GitHub host; with summary: true on both tools, about
+  // 37,000. decisions/2026-12-25-2344-starter-prompt-summary.md.
+  it("asks for list_pull_requests and get_pull_request with summary: true in the pull-request prompt", () => {
+    const p = MCP_STARTER_PROMPTS.find((x) => x.name === "unreviewed_pull_requests")!;
+    expect(p.text.startsWith(`${p.question} `)).toBe(true);
+    const calls = p.text.slice(p.question.length);
+    expect(calls).toMatch(/\blist_pull_requests with state: open and summary: true\b/);
+    expect(calls).toMatch(/\bget_pull_request with summary: true\b/);
+    expect(p.question).not.toContain("summary");
+  });
+
+  it("sends the other two questions as they are", () => {
+    for (const p of MCP_STARTER_PROMPTS.filter((x) => x.name !== "unreviewed_pull_requests")) expect(p.text, p.name).toBe(p.question);
+  });
+
   it("names only tools this server registers", async () => {
     const tools = new Set((await client.listTools()).tools.map((t) => t.name));
     for (const p of MCP_STARTER_PROMPTS) {

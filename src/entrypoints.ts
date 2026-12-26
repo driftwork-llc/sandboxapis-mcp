@@ -11,7 +11,7 @@
 //   • "most active contributor" — /repos/.../contributors is UNCOVERED (404,
 //     per the coverage manifest), and ranking authors by paginating every
 //     commit is not a reasonable orientation cost. Dropped rather than faked.
-// What remains is 6–8 entry points, all real, all cheap, none invented.
+// What remains is 6–9 entry points, all real, all cheap, none invented.
 
 import type { McpUniverse } from "./universe.js";
 
@@ -36,8 +36,10 @@ export interface RepoLite {
 interface PullLite {
   number: number;
   title: string;
+  state?: string;
   draft?: boolean;
   merged_at?: string | null;
+  body?: string | null;
 }
 interface IssueLite {
   number: number;
@@ -166,6 +168,40 @@ export async function computeEntryPoints(u: McpUniverse, ctx: EntryPointContext)
         repoPath(`/${rname}/issues/${issue.number}`),
       ),
     );
+  }
+
+  // An ongoing incident (hello-32 on): an open pull request whose description
+  // names an open issue, whose commits' combined status went red and then
+  // green, and which nobody has reviewed yet. Derived from the same REST reads
+  // an agent would make: the pull list above, then each candidate's commits,
+  // their combined statuses and its reviews. Newest first (the list's order),
+  // and at most three candidates, so orientation stays a handful of requests.
+  const openIssues = new Set(asArray<IssueLite>(issuesRes.body).filter((i) => i.pull_request === undefined).map((i) => i.number));
+  const namedIssue = (p: PullLite): number | undefined =>
+    [...(p.body ?? "").matchAll(/#(\d+)\b/g)].map((m) => Number(m[1])).find((n) => openIssues.has(n));
+  const fixCandidates = pulls.filter((p) => p.state === "open" && p.draft !== true && namedIssue(p) !== undefined).slice(0, 3);
+  for (const p of fixCandidates) {
+    const base = repoPath(`/${rname}/pulls/${p.number}`);
+    const [prCommitsRes, reviewsRes] = await Promise.all([u.restGet("github", `${base}/commits`), u.restGet("github", `${base}/reviews`)]);
+    const prCommits = asArray<CommitLite>(prCommitsRes.body);
+    if (prCommits.length < 2 || asArray<unknown>(reviewsRes.body).length > 0) continue;
+    const states = await Promise.all(
+      prCommits.map(async (c) => {
+        const st = await u.restGet("github", repoPath(`/${rname}/commits/${c.sha}/status`));
+        return st.ok && typeof st.body === "object" && st.body !== null ? (st.body as { state?: string }).state : undefined;
+      }),
+    );
+    if (states[states.length - 1] !== "success" || !states.slice(0, -1).includes("failure")) continue;
+    const issueNo = namedIssue(p)!;
+    eps.push(
+      ep(
+        "An ongoing incident",
+        `Issue #${issueNo} is open and PR #${p.number} "${p.title}" is its open fix: CI went red then green on its commits, and no review has approved it yet.`,
+        repoPath(`/${rname}/issues/${issueNo}`),
+        [base, `${base}/commits`, `${base}/reviews`, repoPath(`/${rname}/commits/${prCommits[prCommits.length - 1]!.sha}/status`)],
+      ),
+    );
+    break;
   }
 
   const commits = asArray<CommitLite>(commitsRes.body);

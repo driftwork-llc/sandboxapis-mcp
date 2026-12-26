@@ -553,9 +553,9 @@ export function registerTools(server: McpServer, u: McpUniverse): void {
       title: "Get a provider's setup and pinned snapshot hostname",
       annotations: readOnlyAnnotations("Get a provider's setup and pinned snapshot hostname", false),
       description:
-        "Returns, for one provider, the pinned, reproducible hostname: a base URL that serves one frozen data set in place of the live host, for drift-free CI, with the older generations listed beside it. A snapshot regenerates byte-identically on every request. The result also carries live: the provider's live base URL, a note where its path prefix or auth header differs from orient's shared rule, its full client setup (client options, auth, what is served, generation notes) and example requests. A provider with no registered pin returns an error that still carries live.",
+        "Returns, for one provider, the pinned, reproducible hostname: a base URL that serves one pinned data set in place of the live host, for drift-free CI, with the older generations listed beside it. A snapshot regenerates byte-identically on every request. The result also carries live: the provider's live base URL, a note where its path prefix or auth header differs from orient's shared rule, its full client setup (client options, auth, what is served, generation notes) and example requests. A provider with no registered pin returns an error that still carries live.",
       inputSchema: {
-        provider: providerArg.describe("The provider to pin, a provider id, e.g. 'github'; the newest frozen generation for it is returned, with any older ones listed beside it."),
+        provider: providerArg.describe("The provider to pin, a provider id, e.g. 'github'; the newest pinned generation for it is returned, with any older ones listed beside it."),
       },
     },
     async ({ provider }) => {

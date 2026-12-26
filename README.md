@@ -31,7 +31,7 @@ Everything is **read-only**. Writes return the provider's own error shape with a
 | `search_commits_by_author` | Commits by author, with SHAs that cross-reference across hosts. |
 | `get_snapshot` | The pinned hostname for drift-free CI, plus the provider's full client setup and example requests. |
 
-The server also registers three prompts (`tour`, `unreviewed_pull_requests`, `pin_github_tests`): first questions a newcomer can pick from the client's prompt menu.
+The server also registers three prompts (`tour`, `unreviewed_pull_requests`, `pin_github_tests`): first questions a newcomer can pick from the client's prompt menu. Each prompt's message is the question as the web shows it; `unreviewed_pull_requests` adds one sentence asking for `list_pull_requests` and `get_pull_request` with `summary: true`, which keeps that first answer to about 37,000 characters instead of about 226,000.
 
 Results come from the same public API a human would point a client at, so anything an agent learns here transfers directly to a `curl` or an Octokit call.
 
@@ -73,6 +73,28 @@ The default hosts roll forward daily, so the newest activity is always hours old
 Coverage is deliberately bounded and published. An uncovered REST endpoint returns a real `404` plus an `X-SandboxAPIs-Coverage` header pointing at the [coverage manifest](https://sandboxapis.dev/coverage); an uncovered GraphQL field returns an explicit coverage error rather than a silent `null`. You will never get a plausible-looking invented value.
 
 This package is a thin client: it holds no data of its own and reads the hosted service over the network.
+
+## Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace. The plugin registers this server and adds a skill that tells Claude when to use SandboxAPIs, to call `orient` first, and to pin a snapshot host for anything a test asserts:
+
+```
+/plugin marketplace add driftwork-llc/sandboxapis-mcp
+/plugin install sandboxapis@sandboxapis
+```
+
+The plugin is in [plugins/sandboxapis](plugins/sandboxapis). No key is needed; it passes `SANDBOXAPIS_API_KEY` through from your shell when you set one.
+
+## Codex plugin
+
+This repository is also a Codex plugin marketplace, with the same server and the same skill, its key setup reworded for Codex:
+
+```bash
+codex plugin marketplace add driftwork-llc/sandboxapis-mcp
+codex plugin add sandboxapis@sandboxapis
+```
+
+The plugin is in [plugins/sandboxapis-codex](plugins/sandboxapis-codex). No key is needed; its README shows how to add one.
 
 ## Source and licence
 

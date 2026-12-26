@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sandboxapis",
+  "version": "0.3.34",
+  "description": "Test your agent or integration against read-only, API-compatible replicas of GitHub, GitLab, Jira, Slack, Sentry, Datadog and more, preloaded with one simulated data set whose references resolve across every service. Adds the SandboxAPIs MCP server and a skill that teaches Codex to use it well. No key needed.",
+  "author": {
+    "name": "SandboxAPIs team",
+    "url": "https://sandboxapis.dev"
+  },
+  "homepage": "https://sandboxapis.dev",
+  "repository": "https://github.com/driftwork-llc/sandboxapis-mcp",
+  "license": "MIT",
+  "keywords": [
+    "agent-testing",
+    "agent-evals",
+    "mcp",
+    "sandbox",
+    "api-sandbox",
+    "github",
+    "gitlab",
+    "jira",
+    "slack",
+    "read-only",
+    "pinned-snapshot",
+    "sandboxapis"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SandboxAPIs",
+        "shortDescription": "Test agents on API replicas",
+        "longDescription": "SandboxAPIs gives Codex read-only, API-compatible replicas of GitHub, GitLab, Jira, Linear, Slack, Sentry, Datadog, PagerDuty and more of the services you build with, plus the AI-telemetry admin APIs of Anthropic, OpenAI, Cursor and GitHub Copilot. Every replica serves the same simulated data set, so a pull request, the issue it closes and the thread about it are one incident across services. Use it to test an agent or an integration without a real account: change only the base URL. The plugin adds the SandboxAPIs MCP server, run locally with npx, and a skill that tells Codex to call orient first, to pin a snapshot host for anything a test asserts, and never to send a real vendor credential. Every write is refused with the provider's own error shape, so there is nothing to seed and nothing to clean up. No key is needed: anonymous use gets 60 requests an hour, and a free key raises that to 600. Needs Node.js for npx.",
+        "developerName": "SandboxAPIs team",
+        "category": "Developer Tools",
+        "capabilities": ["Read"],
+        "websiteURL": "https://sandboxapis.dev",
+        "supportURL": "https://sandboxapis.dev/feedback",
+        "privacyPolicyURL": "https://sandboxapis.dev/privacy",
+        "termsOfServiceURL": "https://sandboxapis.dev/terms",
+        "defaultPrompt": [
+          "Call orient, then find the Jira issue, the pull request that fixed it and its approvals on the pinned -g12 hosts.",
+          "Point my GitHub client at a SandboxAPIs replica and check it reads the same pull requests the tools return."
+        ],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

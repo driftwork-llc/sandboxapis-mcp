@@ -1,0 +1,34 @@
+{
+  "name": "sandboxapis",
+  "displayName": "SandboxAPIs",
+  "version": "0.3.34",
+  "description": "Test your agent or integration against read-only, API-compatible replicas of GitHub, GitLab, Jira, Slack, Sentry, Datadog and more, preloaded with one simulated data set whose references resolve across every service. Adds the SandboxAPIs MCP server and a skill that teaches Claude to use it well. No key needed.",
+  "author": {
+    "name": "SandboxAPIs team",
+    "url": "https://sandboxapis.dev"
+  },
+  "homepage": "https://sandboxapis.dev/docs/mcp",
+  "repository": "https://github.com/driftwork-llc/sandboxapis-mcp",
+  "license": "MIT",
+  "keywords": [
+    "agent-testing",
+    "agent-evals",
+    "mcp",
+    "sandbox",
+    "api-sandbox",
+    "github",
+    "gitlab",
+    "jira",
+    "slack",
+    "read-only",
+    "pinned-snapshot",
+    "sandboxapis"
+  ],
+  "network": {
+    "hosts": [
+      "sandboxapis.dev",
+      "*.sandboxapis.dev",
+      "registry.npmjs.org"
+    ]
+  }
+}

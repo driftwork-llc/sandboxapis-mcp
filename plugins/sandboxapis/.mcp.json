@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sandboxapis": {
+      "command": "npx",
+      "args": ["-y", "@sandboxapis/mcp"],
+      "env": {
+        "SANDBOXAPIS_API_KEY": "${SANDBOXAPIS_API_KEY:-}"
+      }
+    }
+  }
+}

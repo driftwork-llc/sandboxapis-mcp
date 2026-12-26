@@ -93,7 +93,10 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderRegistryEntry> = {
   jira: { displayName: "Jira", category: "issue tracker", launched: "2026-08-04", lifecycle: "live" },
   linear: { displayName: "Linear", category: "issue tracker", launched: "2026-08-04", lifecycle: "live" },
   anthropic: { displayName: "Anthropic", category: "AI telemetry", launched: "2026-08-16", lifecycle: "live" },
-  cursor: { displayName: "Cursor", category: "AI telemetry", launched: "2026-08-16", lifecycle: "live" },
+  // The vendor renamed the product on 2026-11-30 ("Cursor becomes the Grok
+  // Build desktop app"); the API, its base URL and the `cursor` id are unchanged
+  // (decisions/2026-12-26-0202-grok-build-rename.md).
+  cursor: { displayName: "Grok Build (formerly Cursor)", category: "AI telemetry", launched: "2026-08-16", lifecycle: "live" },
   devin: { displayName: "Devin", category: "AI telemetry", launched: "2026-08-17", lifecycle: "live" },
   openai: { displayName: "OpenAI", category: "AI telemetry", launched: "2026-08-18", lifecycle: "live" },
   // Named by the product, not the host: "ChatGPT" reads as the chat assistant,
@@ -194,12 +197,12 @@ export const PROVIDER_REGISTRY: Record<Provider, ProviderRegistryEntry> = {
   // Kubernetes (B5.1a, 2026-12-22): one cluster, the `in-cluster` Argo CD
   // already names. Nodes are canon's hosts (hello-22); workloads (B5.1b) read
   // the hello-30 cluster canon, live since the hello-30 cutover and carried by
-  // hello-31.
+  // hello-32.
   kubernetes: { displayName: "Kubernetes", category: "infra", launched: "2026-12-22", lifecycle: "live" },
   // Terraform Cloud (HCP Terraform), B5.2: one organization, a CLI/API-driven
   // workspace per <repo>-<environment>, a run per deployment and a state
   // version per completed apply, over hello-30 cluster canon (live since the
-  // hello-30 cutover and carried by hello-31).
+  // hello-30 cutover and carried by hello-32).
   tfc: { displayName: "Terraform Cloud", category: "infra", launched: "2026-12-22", lifecycle: "live" },
   vault: { displayName: "Vault", category: "infra", launched: "2026-12-22", lifecycle: "live" },
 };

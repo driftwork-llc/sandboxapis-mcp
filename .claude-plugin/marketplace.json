@@ -1,0 +1,15 @@
+{
+  "name": "sandboxapis",
+  "description": "The SandboxAPIs plugin for Claude Code: read-only replicas of the services you build with, for testing agents and integrations.",
+  "owner": {
+    "name": "SandboxAPIs team",
+    "url": "https://sandboxapis.dev"
+  },
+  "plugins": [
+    {
+      "name": "sandboxapis",
+      "source": "./plugins/sandboxapis",
+      "description": "Adds the SandboxAPIs MCP server and a skill for testing an agent or integration against read-only replicas of GitHub, GitLab, Jira, Slack, Sentry, Datadog and more."
+    }
+  ]
+}

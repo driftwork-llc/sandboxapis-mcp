@@ -1,0 +1,20 @@
+{
+  "name": "sandboxapis",
+  "interface": {
+    "displayName": "SandboxAPIs"
+  },
+  "plugins": [
+    {
+      "name": "sandboxapis",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sandboxapis-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

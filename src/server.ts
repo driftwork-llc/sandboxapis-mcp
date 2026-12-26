@@ -41,7 +41,7 @@ export const SERVER_INSTRUCTIONS =
   "The other tools query that data set, and each provider's base URL serves the same data to an existing provider client directly. " +
   "The tools answer three questions with no other access. " +
   "Which APIs are mocked and what is in the data set: `orient` answers this in one call, and it is also the answer to a first question about what this server is or what it holds. " +
-  "Which of the newest open pull requests in `olympus-labs/parthenon` have no approving review: `list_pull_requests` lists them and `get_pull_request` returns each one's reviews. " +
+  "Which of the newest open pull requests in `olympus-labs/parthenon` have no approving review: `list_pull_requests` lists them, a few hundred characters an entry with summary set to true, and `get_pull_request` returns each one's reviews. " +
   "How to point a project's GitHub tests at a pinned mock host with a made-up token: `get_snapshot` returns the host and the client setup.";
 
 export function createSandboxMcpServer(deps: McpUniverseDeps): { server: McpServer; universe: McpUniverse } {

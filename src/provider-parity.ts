@@ -216,7 +216,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "Milestone numbers and their created/updated instants are identical to GitLab's, on the live generation and on the frozen-pin generation both",
+        "Milestone numbers and their created/updated instants are identical to GitLab's, on the live generation and on the pinned generation both",
       partners: ["gitlab"],
       guardedBy: MILESTONE,
     },
@@ -240,7 +240,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "One incident walked over four hosts (the Slack thread, the Jira and Linear issue, the pull request here and the GitLab merge request) carries the same issue key, the same branch name and the same 40-character head SHA, on the live hosts and on the frozen `-g6` pins",
+        "One incident walked over four hosts (the Slack thread, the Jira and Linear issue, the pull request here and the GitLab merge request) carries the same issue key, the same branch name and the same 40-character head SHA, on the live hosts and on the pinned `-g6` hosts",
       partners: ["slack", "jira", "linear", "gitlab"],
       guardedBy: FOUR_HOP,
     },
@@ -303,7 +303,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "Milestone `iid`s and their created/updated instants are identical to GitHub's milestone numbers and instants, on the live generation and on the frozen-pin generation both",
+        "Milestone `iid`s and their created/updated instants are identical to GitHub's milestone numbers and instants, on the live generation and on the pinned generation both",
       partners: ["github"],
       guardedBy: MILESTONE,
     },
@@ -315,7 +315,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "The merge request at the end of the four-hop walk carries the same `source_branch` and the same 40-character `sha` the GitHub pull request served, for a story that started as a Slack thread and a Jira/Linear issue, on the live hosts and on the frozen `-g6` pins",
+        "The merge request at the end of the four-hop walk carries the same `source_branch` and the same 40-character `sha` the GitHub pull request served, for a story that started as a Slack thread and a Jira/Linear issue, on the live hosts and on the pinned `-g6` hosts",
       partners: ["slack", "jira", "linear", "github"],
       guardedBy: FOUR_HOP,
     },
@@ -408,7 +408,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "The issue at hop 2 of the four-hop walk carries the key and summary the Slack thread opened about, the estimate and status Linear serves, and resolution instants that bracket the GitHub pull request's merge, on the live hosts and on the frozen `-g6` pins",
+        "The issue at hop 2 of the four-hop walk carries the key and summary the Slack thread opened about, the estimate and status Linear serves, and resolution instants that bracket the GitHub pull request's merge, on the live hosts and on the pinned `-g6` hosts",
       partners: ["slack", "linear", "github", "gitlab"],
       guardedBy: FOUR_HOP,
     },
@@ -447,7 +447,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "The issue at hop 2 of the four-hop walk carries the same identifier, title, estimate and state Jira serves, and the `branchName` at hop 3 is the head branch of the GitHub pull request and the GitLab merge request, on the live hosts and on the frozen `-g6` pins",
+        "The issue at hop 2 of the four-hop walk carries the same identifier, title, estimate and state Jira serves, and the `branchName` at hop 3 is the head branch of the GitHub pull request and the GitLab merge request, on the live hosts and on the pinned `-g6` hosts",
       partners: ["slack", "jira", "github", "gitlab"],
       guardedBy: FOUR_HOP,
     },
@@ -761,7 +761,7 @@ export const PROVIDER_PARITY: Record<Provider, ParityClaim[]> = {
     },
     {
       statement:
-        "On the pre-CRM generation the frozen pin rides, neither this host nor HubSpot answers a CRM read with an empty collection: both refuse in their own dialect and both carry the coverage header, so 'no accounts on this snapshot' can never be read as 'no accounts'",
+        "On the pre-CRM generation the pin rides, neither this host nor HubSpot answers a CRM read with an empty collection: both refuse in their own dialect and both carry the coverage header, so 'no accounts on this snapshot' can never be read as 'no accounts'",
       partners: ["hubspot"],
       guardedBy: CRM_CRM,
     },
