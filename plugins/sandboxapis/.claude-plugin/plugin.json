@@ -10,6 +10,7 @@
   "homepage": "https://sandboxapis.dev/docs/mcp",
   "repository": "https://github.com/driftwork-llc/sandboxapis-mcp",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "keywords": [
     "agent-testing",
     "agent-evals",
